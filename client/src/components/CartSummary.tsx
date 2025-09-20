@@ -43,11 +43,12 @@ export default function CartSummary({ items, onRemoveItem, onClearCart }: CartSu
 
 ${itemsList}
 
-Total: ${formatPrice(totalPrice)}
+*Total: ${formatPrice(totalPrice)}*
 
 Please confirm availability and delivery details. Thank you!`;
 
-    const whatsappUrl = `https://wa.me/96171294697?text=${encodeURIComponent(message)}`;
+    // Use proper WhatsApp Web URL format
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=96171294697&text=${encodeURIComponent(message)}`;
     
     setTimeout(() => {
       window.open(whatsappUrl, '_blank');

@@ -1,40 +1,11 @@
-import { useState } from "react";
 import CartSummary from "@/components/CartSummary";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
-
-// todo: remove mock functionality - replace with real cart data
-import bedroomImage from "@assets/generated_images/Luxury_bedroom_furniture_set_0e220724.png";
-import livingRoomImage from "@assets/generated_images/Luxury_living_room_furniture_86b93048.png";
-
-const mockCartItems = [
-  {
-    id: "bed-luxury-king",
-    name: "Luxury King Bed Frame",
-    price: 189900,
-    category: "bedroom",
-    imageUrl: bedroomImage,
-  },
-  {
-    id: "sectional-luxury",
-    name: "Luxury Sectional Sofa",
-    price: 399900,
-    category: "living-room",
-    imageUrl: livingRoomImage,
-  }
-];
+import { useCart } from "@/contexts/CartContext";
 
 export default function Cart() {
-  const [cartItems, setCartItems] = useState(mockCartItems);
-
-  const handleRemoveItem = (id: string) => {
-    setCartItems(prev => prev.filter(item => item.id !== id));
-  };
-
-  const handleClearCart = () => {
-    setCartItems([]);
-  };
+  const { items, removeItem, clearCart } = useCart();
 
   return (
     <div className="min-h-screen bg-background">
@@ -63,9 +34,9 @@ export default function Cart() {
           </div>
 
           <CartSummary 
-            items={cartItems}
-            onRemoveItem={handleRemoveItem}
-            onClearCart={handleClearCart}
+            items={items}
+            onRemoveItem={removeItem}
+            onClearCart={clearCart}
           />
         </div>
       </section>

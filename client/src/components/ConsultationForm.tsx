@@ -45,17 +45,18 @@ export default function ConsultationForm() {
     setIsSubmitting(true);
     console.log("Consultation form submitted:", data);
     
-    // Create WhatsApp message
+    // Create WhatsApp message with proper formatting
     const message = `Hello! I'm interested in a furniture consultation.
 
-Name: ${data.name}
-Phone: ${data.phone}
-Budget: ${data.budget}
-Preferences: ${data.preferences}
+*Name:* ${data.name}
+*Phone:* ${data.phone}
+*Budget:* ${data.budget}
+*Preferences:* ${data.preferences}
 
 Please contact me to schedule a consultation. Thank you!`;
 
-    const whatsappUrl = `https://wa.me/96171294697?text=${encodeURIComponent(message)}`;
+    // Use proper WhatsApp Web URL format
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=96171294697&text=${encodeURIComponent(message)}`;
     
     // Simulate form processing
     setTimeout(() => {

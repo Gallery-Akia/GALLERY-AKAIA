@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ProductCard from "@/components/ProductCard";
 import { ShoppingCart, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
+import { useCart } from "@/contexts/CartContext";
 
 interface Product {
   id: string;
@@ -28,44 +28,12 @@ export default function CategoryPage({
   products,
   heroImage 
 }: CategoryPageProps) {
-  const [selectedItems, setSelectedItems] = useState<string[]>([]);
-
-  const handleToggleSelect = (id: string) => {
-    setSelectedItems(prev => 
-      prev.includes(id) 
-        ? prev.filter(item => item !== id)
-        : [...prev, id]
-    );
-  };
-
-  const handleAddToCart = () => {
-    const selectedProducts = products.filter(product => 
-      selectedItems.includes(product.id)
-    );
-    
-    console.log(`Adding ${selectedProducts.length} items to cart from ${category}:`, selectedProducts);
-    
-    // Create WhatsApp message for selected items
-    const itemsList = selectedProducts
-      .map(item => `• ${item.name} - $${(item.price / 100).toFixed(2)}`)
-      .join('\n');
-
-    const totalPrice = selectedProducts.reduce((sum, item) => sum + item.price, 0);
-
-    const message = `Hello! I'm interested in the following ${title.toLowerCase()} items:
-
-${itemsList}
-
-Total: $${(totalPrice / 100).toFixed(2)}
-
-Please provide more information and availability. Thank you!`;
-
-    const whatsappUrl = `https://wa.me/96171294697?text=${encodeURIComponent(message)}`;
-    window.open(whatsappUrl, '_blank');
-    
-    // Clear selections after sending
-    setSelectedItems([]);
-  };
+  const { items } = useCart();
+  
+  // Check if any products from this category are in cart
+  const cartItemsInCategory = items.filter(item => 
+    products.some(product => product.id === item.id)
+  ).length;
 
   return (
     <div className="min-h-screen">
@@ -101,15 +69,17 @@ Please provide more information and availability. Thank you!`;
               </Button>
             </Link>
 
-            {selectedItems.length > 0 && (
+            {cartItemsInCategory > 0 && (
               <div className="flex items-center space-x-4">
-                <Badge variant="secondary" data-testid="badge-selected-count">
-                  {selectedItems.length} selected
+                <Badge variant="secondary" data-testid="badge-cart-items">
+                  {cartItemsInCategory} in cart
                 </Badge>
-                <Button onClick={handleAddToCart} data-testid="button-add-to-cart">
-                  <ShoppingCart className="mr-2 h-4 w-4" />
-                  Continue with Selection
-                </Button>
+                <Link href="/cart">
+                  <Button data-testid="button-view-cart">
+                    <ShoppingCart className="mr-2 h-4 w-4" />
+                    View Cart
+                  </Button>
+                </Link>
               </div>
             )}
           </div>
@@ -124,7 +94,7 @@ Please provide more information and availability. Thank you!`;
               Choose Your Perfect {title} Pieces
             </h2>
             <p className="text-muted-foreground">
-              Select multiple items to create your ideal {title.toLowerCase()} setup
+              Add items to your cart and checkout when ready
             </p>
           </div>
 
@@ -137,18 +107,17 @@ Please provide more information and availability. Thank you!`;
                 description={product.description}
                 price={product.price}
                 imageUrl={product.imageUrl}
-                isSelected={selectedItems.includes(product.id)}
-                onToggleSelect={handleToggleSelect}
+                category={category}
                 testId={`card-product-${product.id}`}
               />
             ))}
           </div>
 
-          {selectedItems.length === 0 && (
+          {cartItemsInCategory === 0 && (
             <div className="text-center mt-12 p-8 bg-muted/50 rounded-lg">
               <h3 className="font-semibold text-lg mb-2">Start Building Your Collection</h3>
               <p className="text-muted-foreground">
-                Select items above to create your perfect {title.toLowerCase()} setup and continue to WhatsApp
+                Add items to your cart and proceed to checkout when you're ready
               </p>
             </div>
           )}
