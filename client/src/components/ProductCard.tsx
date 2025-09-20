@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 
 interface ProductCardProps {
@@ -75,7 +75,6 @@ export default function ProductCard({
             className="absolute top-3 right-3 bg-ring text-black"
             data-testid={`badge-in-cart-${id}`}
           >
-            <Check className="h-3 w-3 mr-1" />
             In Cart
           </Badge>
         )}

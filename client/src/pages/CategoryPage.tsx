@@ -28,7 +28,7 @@ export default function CategoryPage({
   products,
   heroImage
 }: CategoryPageProps) {
-  const { items, addToCart } = useCart();
+  const { items } = useCart();
 
   // Check if any products from this category are in cart
   const cartItemsInCategory = items.filter(item =>
@@ -109,7 +109,6 @@ export default function CategoryPage({
                 imageUrl={product.imageUrl}
                 category={category}
                 testId={`card-product-${product.id}`}
-                onAddToCart={addToCart}
               />
             ))}
           </div>
