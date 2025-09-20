@@ -21,17 +21,17 @@ interface CategoryPageProps {
   heroImage: string;
 }
 
-export default function CategoryPage({ 
-  category, 
-  title, 
-  description, 
+export default function CategoryPage({
+  category,
+  title,
+  description,
   products,
-  heroImage 
+  heroImage
 }: CategoryPageProps) {
-  const { items } = useCart();
-  
+  const { items, addToCart } = useCart();
+
   // Check if any products from this category are in cart
-  const cartItemsInCategory = items.filter(item => 
+  const cartItemsInCategory = items.filter(item =>
     products.some(product => product.id === item.id)
   ).length;
 
@@ -39,7 +39,7 @@ export default function CategoryPage({
     <div className="min-h-screen">
       {/* Hero Section */}
       <section className="relative h-[60vh] flex items-center justify-center overflow-hidden">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: `url(${heroImage})` }}
         >
@@ -109,6 +109,7 @@ export default function CategoryPage({
                 imageUrl={product.imageUrl}
                 category={category}
                 testId={`card-product-${product.id}`}
+                onAddToCart={addToCart}
               />
             ))}
           </div>

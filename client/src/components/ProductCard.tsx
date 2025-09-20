@@ -15,18 +15,18 @@ interface ProductCardProps {
   testId?: string;
 }
 
-export default function ProductCard({ 
+export default function ProductCard({
   id,
-  name, 
-  description, 
-  price, 
+  name,
+  description,
+  price,
   imageUrl,
   category,
   testId
 }: ProductCardProps) {
   const [isImageLoaded, setIsImageLoaded] = useState(false);
   const { items, addItem, removeItem } = useCart();
-  
+
   const isInCart = items.some(item => item.id === id);
 
   const formatPrice = (price: number) => {
@@ -47,7 +47,7 @@ export default function ProductCard({
   };
 
   return (
-    <Card 
+    <Card
       className={`group hover-elevate transition-all duration-300 ${
         isInCart ? 'ring-2 ring-ring border-ring' : ''
       }`}
@@ -71,7 +71,7 @@ export default function ProductCard({
 
         {/* In Cart Badge */}
         {isInCart && (
-          <Badge 
+          <Badge
             className="absolute top-3 right-3 bg-ring text-black"
             data-testid={`badge-in-cart-${id}`}
           >
