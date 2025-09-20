@@ -5,10 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, Menu, X, Star } from "lucide-react";
 
 interface HeaderProps {
-  cartItemsCount?: number;
+  cartItemsCount: number;
 }
 
-export default function Header({ cartItemsCount = 0 }: HeaderProps) {
+export default function Header({ cartItemsCount }: HeaderProps) {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 

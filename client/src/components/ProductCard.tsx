@@ -3,6 +3,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Plus } from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
 
 interface ProductCardProps {
   id: string;
@@ -10,8 +11,7 @@ interface ProductCardProps {
   description: string;
   price: number;
   imageUrl: string;
-  isSelected?: boolean;
-  onToggleSelect: (id: string) => void;
+  category: string;
   testId?: string;
 }
 
@@ -20,12 +20,14 @@ export default function ProductCard({
   name, 
   description, 
   price, 
-  imageUrl, 
-  isSelected = false,
-  onToggleSelect,
+  imageUrl,
+  category,
   testId
 }: ProductCardProps) {
   const [isImageLoaded, setIsImageLoaded] = useState(false);
+  const { items, addItem, removeItem } = useCart();
+  
+  const isInCart = items.some(item => item.id === id);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -34,10 +36,20 @@ export default function ProductCard({
     }).format(price / 100);
   };
 
+  const handleToggleCart = () => {
+    if (isInCart) {
+      console.log(`Removing product ${id} from cart`);
+      removeItem(id);
+    } else {
+      console.log(`Adding product ${id} to cart`);
+      addItem({ id, name, price, category, imageUrl });
+    }
+  };
+
   return (
     <Card 
       className={`group hover-elevate transition-all duration-300 ${
-        isSelected ? 'ring-2 ring-ring border-ring' : ''
+        isInCart ? 'ring-2 ring-ring border-ring' : ''
       }`}
       data-testid={testId}
     >
@@ -57,14 +69,14 @@ export default function ProductCard({
           )}
         </div>
 
-        {/* Selection Badge */}
-        {isSelected && (
+        {/* In Cart Badge */}
+        {isInCart && (
           <Badge 
             className="absolute top-3 right-3 bg-ring text-black"
-            data-testid={`badge-selected-${id}`}
+            data-testid={`badge-in-cart-${id}`}
           >
             <Check className="h-3 w-3 mr-1" />
-            Selected
+            In Cart
           </Badge>
         )}
       </div>
@@ -83,24 +95,21 @@ export default function ProductCard({
 
       <CardFooter className="p-4 pt-0">
         <Button
-          variant={isSelected ? "default" : "outline"}
+          variant={isInCart ? "default" : "outline"}
           size="sm"
           className="w-full"
-          onClick={() => {
-            console.log(`Product ${id} ${isSelected ? 'removed from' : 'added to'} selection`);
-            onToggleSelect(id);
-          }}
-          data-testid={`button-select-${id}`}
+          onClick={handleToggleCart}
+          data-testid={`button-cart-${id}`}
         >
-          {isSelected ? (
+          {isInCart ? (
             <>
               <Check className="mr-2 h-4 w-4" />
-              Selected
+              Added to Cart
             </>
           ) : (
             <>
               <Plus className="mr-2 h-4 w-4" />
-              Select Item
+              Add to Cart
             </>
           )}
         </Button>
