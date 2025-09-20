@@ -32,14 +32,16 @@ export default function CartSummary({ items, onRemoveItem, onClearCart }: CartSu
   };
 
   const handleWhatsAppOrder = () => {
-    setIsProcessing(true);
     console.log("Processing WhatsApp order for items:", items);
 
-    const itemsList = items
-      .map(item => `• ${item.name} - ${formatPrice(item.price)} (${item.category})`)
-      .join('\n');
+    if (items.length === 0) return;
 
-    const message = `Hello! I'd like to place an order for the following items:
+    // Create formatted message with all items
+    const itemsList = items.map(item => 
+      `• ${item.name} - ${formatPrice(item.price)}`
+    ).join('\n');
+
+    const message = `Hello! I would like to order the following items:
 
 ${itemsList}
 
@@ -47,14 +49,20 @@ ${itemsList}
 
 Please confirm availability and delivery details. Thank you!`;
 
-    // Use proper WhatsApp Web URL format
-    const whatsappUrl = `https://api.whatsapp.com/send?phone=96171294697&text=${encodeURIComponent(message)}`;
-    
-    setTimeout(() => {
-      window.open(whatsappUrl, '_blank');
-      setIsProcessing(false);
+    // Generate WhatsApp URL - use wa.me format which works better
+    const whatsappUrl = `https://wa.me/96171294697?text=${encodeURIComponent(message)}`;
+
+    console.log("Opening WhatsApp URL:", whatsappUrl);
+
+    // Open WhatsApp and clear cart
+    try {
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
       onClearCart();
-    }, 1000);
+    } catch (error) {
+      console.error("Error opening WhatsApp:", error);
+      // Fallback: try direct navigation
+      window.location.href = whatsappUrl;
+    }
   };
 
   if (items.length === 0) {
@@ -96,7 +104,7 @@ Please confirm availability and delivery details. Thank you!`;
                 className="w-16 h-16 object-cover rounded-md"
                 data-testid={`img-cart-${item.id}`}
               />
-              
+
               <div className="flex-1 min-w-0">
                 <h4 className="font-semibold truncate" data-testid={`text-cart-name-${item.id}`}>
                   {item.name}

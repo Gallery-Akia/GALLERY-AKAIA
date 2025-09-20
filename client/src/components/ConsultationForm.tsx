@@ -55,14 +55,24 @@ export default function ConsultationForm() {
 
 Please contact me to schedule a consultation. Thank you!`;
 
-    // Use proper WhatsApp Web URL format
-    const whatsappUrl = `https://api.whatsapp.com/send?phone=96171294697&text=${encodeURIComponent(message)}`;
+    // Use wa.me format which works better across devices
+    const whatsappUrl = `https://wa.me/96171294697?text=${encodeURIComponent(message)}`;
+    
+    console.log("Opening WhatsApp URL:", whatsappUrl);
     
     // Simulate form processing
     setTimeout(() => {
-      window.open(whatsappUrl, '_blank');
-      setIsSubmitting(false);
-      form.reset();
+      try {
+        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+        setIsSubmitting(false);
+        form.reset();
+      } catch (error) {
+        console.error("Error opening WhatsApp:", error);
+        // Fallback: try direct navigation
+        window.location.href = whatsappUrl;
+        setIsSubmitting(false);
+        form.reset();
+      }
     }, 1000);
   };
 
