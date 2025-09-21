@@ -20,6 +20,8 @@ export const consultations = pgTable("consultations", {
   budget: text("budget").notNull(),
   preferences: text("preferences").notNull(),
   phone: text("phone").notNull(),
+  fabricType: text("fabric_type"),
+  fabricColor: text("fabric_color"),
 });
 
 // Cart items schema
