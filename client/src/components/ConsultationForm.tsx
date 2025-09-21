@@ -56,7 +56,7 @@ export default function ConsultationForm() {
 Please contact me to schedule a consultation. Thank you!`;
 
     // Use wa.me format which works better across devices
-    const whatsappUrl = `https://wa.me/96171294697?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `https://wa.me/96176866135?text=${encodeURIComponent(message)}`;
     
     console.log("Opening WhatsApp URL:", whatsappUrl);
     

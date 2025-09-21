@@ -7,13 +7,13 @@ export default function Footer() {
     {
       name: "Instagram",
       icon: Instagram,
-      href: "https://instagram.com/gallery_asia",
+      href: "https://www.instagram.com/gallery_asia_lebanon?utm_source=qr&igsh=b3h4azgycHBxcWk=",
       testId: "link-instagram"
     },
     {
       name: "Facebook", 
       icon: Facebook,
-      href: "https://facebook.com/gallery.asia",
+      href: "https://www.facebook.com/share/1Apekne1MX/",
       testId: "link-facebook"
     },
     {
@@ -25,7 +25,7 @@ export default function Footer() {
     {
       name: "TikTok",
       icon: SiTiktok,
-      href: "https://tiktok.com/@gallery_asia",
+      href: "https://www.tiktok.com/@gallery_asia_lebanon?_t=ZS-8zuXkOFnY4V&_r=1",
       testId: "link-tiktok"
     }
   ];
@@ -47,7 +47,7 @@ export default function Footer() {
           <div className="space-y-4">
             <h4 className="font-semibold text-lg">Get In Touch</h4>
             <div className="space-y-2 text-primary-foreground/80">
-              <p>WhatsApp: +961 71 294 697</p>
+              <p>WhatsApp: +961 76 866 135</p>
               <p>Professional consultation available</p>
               <p>Custom design services</p>
             </div>

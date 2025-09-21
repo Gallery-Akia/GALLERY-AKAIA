@@ -50,7 +50,7 @@ ${itemsList}
 Please confirm availability and delivery details. Thank you!`;
 
     // Generate WhatsApp URL - use wa.me format which works better
-    const whatsappUrl = `https://wa.me/96171294697?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `https://wa.me/96176866135?text=${encodeURIComponent(message)}`;
 
     console.log("Opening WhatsApp URL:", whatsappUrl);
 
