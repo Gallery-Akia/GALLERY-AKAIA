@@ -11,11 +11,13 @@ interface CartItem {
   price: number;
   category: string;
   imageUrl: string;
+  fabricType?: string;
+  fabricColor?: string;
 }
 
 interface CartSummaryProps {
   items: CartItem[];
-  onRemoveItem: (id: string) => void;
+  onRemoveItem: (itemId: string, fabricType?: string, fabricColor?: string) => void;
   onClearCart: () => void;
 }
 
@@ -36,10 +38,13 @@ export default function CartSummary({ items, onRemoveItem, onClearCart }: CartSu
 
     if (items.length === 0) return;
 
-    // Create formatted message with all items
-    const itemsList = items.map(item => 
-      `• ${item.name} - ${formatPrice(item.price)}`
-    ).join('\n');
+    // Create formatted message with all items including fabric details
+    const itemsList = items.map(item => {
+      const fabricInfo = item.fabricType && item.fabricColor 
+        ? ` (Fabric: ${item.fabricType}, Color: ${item.fabricColor})`
+        : '';
+      return `• ${item.name}${fabricInfo} - ${formatPrice(item.price)}`;
+    }).join('\n');
 
     const message = `Hello! I would like to order the following items:
 
@@ -112,6 +117,20 @@ Please confirm availability and delivery details. Thank you!`;
                 <p className="text-sm text-muted-foreground capitalize">
                   {item.category}
                 </p>
+                {(item.fabricType || item.fabricColor) && (
+                  <div className="flex gap-2 mt-1">
+                    {item.fabricType && (
+                      <Badge variant="outline" className="text-xs">
+                        قماش: {item.fabricType}
+                      </Badge>
+                    )}
+                    {item.fabricColor && (
+                      <Badge variant="outline" className="text-xs">
+                        لون: {item.fabricColor}
+                      </Badge>
+                    )}
+                  </div>
+                )}
                 <p className="font-semibold text-ring" data-testid={`text-cart-price-${item.id}`}>
                   {formatPrice(item.price)}
                 </p>
@@ -121,8 +140,8 @@ Please confirm availability and delivery details. Thank you!`;
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  console.log(`Removing item ${item.id} from cart`);
-                  onRemoveItem(item.id);
+                  console.log(`Removing item ${item.id} from cart with fabric:`, item.fabricType, item.fabricColor);
+                  onRemoveItem(item.id, item.fabricType, item.fabricColor);
                 }}
                 className="text-destructive hover:text-destructive"
                 data-testid={`button-remove-${item.id}`}
