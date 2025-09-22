@@ -6,12 +6,14 @@ export interface CartItem {
   price: number;
   category: string;
   imageUrl: string;
+  fabricType?: string;
+  fabricColor?: string;
 }
 
 interface CartContextType {
   items: CartItem[];
   addItem: (item: CartItem) => void;
-  removeItem: (id: string) => void;
+  removeItem: (itemId: string, fabricType?: string, fabricColor?: string) => void;
   clearCart: () => void;
   itemCount: number;
   totalPrice: number;
@@ -24,16 +26,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = (item: CartItem) => {
     setItems(prev => {
-      // Check if item already exists
-      if (prev.find(i => i.id === item.id)) {
+      // Create unique key including fabric choices
+      const itemKey = `${item.id}-${item.fabricType || 'default'}-${item.fabricColor || 'default'}`;
+      
+      // Check if exact same item with same fabric choices exists
+      const existingItem = prev.find(i => 
+        i.id === item.id && 
+        i.fabricType === item.fabricType && 
+        i.fabricColor === item.fabricColor
+      );
+      
+      if (existingItem) {
         return prev; // Don't add duplicates
       }
       return [...prev, item];
     });
   };
 
-  const removeItem = (id: string) => {
-    setItems(prev => prev.filter(item => item.id !== id));
+  const removeItem = (itemId: string, fabricType?: string, fabricColor?: string) => {
+    setItems(prev => prev.filter(item => 
+      !(item.id === itemId && 
+        item.fabricType === fabricType && 
+        item.fabricColor === fabricColor)
+    ));
   };
 
   const clearCart = () => {
