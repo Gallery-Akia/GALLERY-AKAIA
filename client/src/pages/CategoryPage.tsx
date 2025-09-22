@@ -17,8 +17,9 @@ interface CategoryPageProps {
   category: string;
   title: string;
   description: string;
-  products: Product[];
+  products: any[];
   heroImage: string;
+  isLoading?: boolean;
 }
 
 export default function CategoryPage({
@@ -26,7 +27,8 @@ export default function CategoryPage({
   title,
   description,
   products,
-  heroImage
+  heroImage,
+  isLoading = false
 }: CategoryPageProps) {
   const { items } = useCart();
 
@@ -98,19 +100,35 @@ export default function CategoryPage({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                name={product.name}
-                description={product.description}
-                price={product.price}
-                imageUrl={product.imageUrl}
-                category={category}
-                testId={`card-product-${product.id}`}
-              />
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {isLoading ? (
+              // Loading skeletons
+              Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="animate-pulse">
+                  <div className="bg-gray-300 aspect-square rounded-lg mb-4"></div>
+                  <div className="h-4 bg-gray-300 rounded mb-2"></div>
+                  <div className="h-3 bg-gray-300 rounded mb-2"></div>
+                  <div className="h-6 bg-gray-300 rounded w-20"></div>
+                </div>
+              ))
+            ) : products.length > 0 ? (
+              products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  id={product.id}
+                  name={product.name}
+                  description={product.description}
+                  price={product.price}
+                  imageUrl={product.imageUrl}
+                  category={category}
+                  testId={`card-product-${product.id}`}
+                />
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12">
+                <p className="text-muted-foreground">No products found in this category yet.</p>
+              </div>
+            )}
           </div>
 
           {cartItemsInCategory === 0 && (

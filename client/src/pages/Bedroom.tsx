@@ -1,38 +1,43 @@
+import { useState, useEffect } from "react";
 import CategoryPage from "./CategoryPage";
 import bedroomImage from "@assets/generated_images/Luxury_bedroom_furniture_set_0e220724.png";
 
 export default function Bedroom() {
-  // todo: remove mock functionality - replace with real product data
-  const products = [
-    {
-      id: "bed-luxury-king",
-      name: "Luxury King Bed Frame",
-      description: "Premium upholstered king-size bed with elegant tufted headboard and solid wood construction",
-      price: 189900, // $1899.00
-      imageUrl: bedroomImage,
-    },
-    {
-      id: "nightstand-modern",
-      name: "Modern Nightstand Set",
-      description: "Pair of matching nightstands with soft-close drawers and integrated USB charging",
-      price: 79900, // $799.00
-      imageUrl: bedroomImage,
-    },
-    {
-      id: "dresser-elegant",
-      name: "Elegant 6-Drawer Dresser",
-      description: "Spacious dresser with mirror, featuring dovetail construction and premium finishes",
-      price: 129900, // $1299.00
-      imageUrl: bedroomImage,
-    },
-    {
-      id: "wardrobe-walk-in",
-      name: "Walk-in Wardrobe System",
-      description: "Complete modular wardrobe solution with hanging space, shelving, and custom organization",
-      price: 299900, // $2999.00
-      imageUrl: bedroomImage,
-    },
-  ];
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await fetch("/api/products/bedroom");
+        if (response.ok) {
+          const data = await response.json();
+          setProducts(data);
+        } else {
+          console.error("Failed to fetch bedroom products");
+        }
+      } catch (error) {
+        console.error("Error fetching bedroom products:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
+  if (loading) {
+    return (
+      <CategoryPage
+        category="bedroom"
+        title="Bedroom"
+        description="Create your perfect sanctuary with our luxury bedroom furniture collection featuring premium beds, dressers, and storage solutions"
+        products={[]}
+        heroImage={bedroomImage}
+        isLoading={true}
+      />
+    );
+  }
 
   return (
     <CategoryPage
