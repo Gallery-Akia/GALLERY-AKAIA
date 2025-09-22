@@ -1,8 +1,12 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import adminRoutes from "./adminRoutes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Admin routes
+  app.use("/api/admin", adminRoutes);
+
   // Consultation routes
   app.post("/api/consultations", async (req, res) => {
     try {

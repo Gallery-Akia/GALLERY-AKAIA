@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { CartProvider, useCart } from "@/contexts/CartContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import AdminButton from "@/components/AdminButton";
 import Home from "@/pages/Home";
 import Bedroom from "@/pages/Bedroom";
 import Hallway from "@/pages/Hallway";
@@ -54,6 +55,7 @@ function AppContent() {
         <Router />
       </main>
       <Footer />
+      <AdminButton />
     </div>
   );
 }
