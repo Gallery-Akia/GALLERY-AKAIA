@@ -82,39 +82,66 @@ export default function ConsultationForm() {
 
   const submitConsultation = useMutation({
     mutationFn: async (data: ConsultationFormData) => {
-      const response = await fetch("/api/consultations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to submit consultation request");
-      }
-
-      return response.json();
+      // Instead of submitting to API, we'll open WhatsApp directly
+      return Promise.resolve(data);
     },
-    onSuccess: () => {
-      toast({
-        title: "Success!",
-        description: "Your consultation request has been submitted. We'll contact you soon!",
-      });
+    onSuccess: (data) => {
+      // Find the labels for the selected options
+      const budgetLabel = budgetOptions.find(b => b.value === data.budget)?.label || data.budget;
+      const fabricTypeLabel = fabricTypes.find(f => f.value === data.fabricType)?.label || data.fabricType;
+      const fabricColorLabel = fabricColors.find(c => c.value === data.fabricColor)?.label || data.fabricColor;
 
-      // Reset form
-      setFormData({
-        name: "",
-        budget: "",
-        preferences: "",
-        phone: "",
-        fabricType: "",
-        fabricColor: "",
-      });
-      setCurrentStep('basic');
+      // Create formatted WhatsApp message
+      const message = `Hello! I would like to book a consultation for interior design.
+
+*Contact Details:*
+• Name: ${data.name}
+• Phone: ${data.phone}
+
+*Project Details:*
+• Budget Range: ${budgetLabel}
+• Fabric Type: ${fabricTypeLabel}
+• Fabric Color: ${fabricColorLabel}
+
+*Additional Preferences:*
+${data.preferences || 'No additional preferences specified'}
+
+Please confirm availability for a consultation. Thank you!`;
+
+      // Generate WhatsApp URL - use the same number as cart
+      const whatsappUrl = `https://wa.me/96176866135?text=${encodeURIComponent(message)}`;
+
+      console.log("Opening WhatsApp URL for consultation:", whatsappUrl);
+
+      // Open WhatsApp and reset form
+      try {
+        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+        
+        // Reset form after opening WhatsApp
+        setFormData({
+          name: "",
+          budget: "",
+          preferences: "",
+          phone: "",
+          fabricType: "",
+          fabricColor: "",
+        });
+        setCurrentStep('basic');
+        
+        toast({
+          title: "Opening WhatsApp",
+          description: "You'll be redirected to WhatsApp to complete your consultation request.",
+        });
+      } catch (error) {
+        console.error("Error opening WhatsApp:", error);
+        // Fallback: try direct navigation
+        window.location.href = whatsappUrl;
+      }
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to submit consultation request. Please try again.",
+        description: "Failed to open WhatsApp. Please try again.",
         variant: "destructive",
       });
     },
