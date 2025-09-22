@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import multer from "multer";
+import { storage } from "./storage";
 
 // Extend Request type to include file property
 interface MulterRequest extends Request {
@@ -23,6 +24,126 @@ const getImageKitConfig = () => {
     publicKey: process.env.IMAGEKIT_PUBLIC_KEY || "",
     privateKey: process.env.IMAGEKIT_PRIVATE_KEY || "",
   };
+};
+
+// Auto-sync state management
+let autoSyncState = {
+  isActive: false,
+  nextSyncTime: null as Date | null,
+  syncTimer: null as NodeJS.Timeout | null,
+  lastSyncStatus: ""
+};
+
+// Parse filename to extract product data
+const parseFilename = (filename: string) => {
+  // Expected format: category_price_description_randomNumbers
+  const parts = filename.split('_');
+  
+  if (parts.length < 3) {
+    return null;
+  }
+  
+  const category = parts[0];
+  const price = parseInt(parts[1]) || 0;
+  const description = parts.slice(2, -1).join(' ').replace(/_/g, ' ');
+  
+  return {
+    category,
+    price: price * 100, // Convert to cents
+    description
+  };
+};
+
+// Sync all images from ImageKit
+const syncImagesFromImageKit = async () => {
+  try {
+    console.log("Starting ImageKit sync...");
+    
+    // Fetch all files from ImageKit
+    const searchResponse = await makeImageKitRequest(
+      "https://api.imagekit.io/v1/files",
+      { method: "GET" }
+    );
+    
+    if (!searchResponse.ok) {
+      throw new Error("Failed to fetch files from ImageKit");
+    }
+    
+    const files = await searchResponse.json();
+    console.log(`Found ${files.length} files in ImageKit`);
+    
+    let syncedCount = 0;
+    let skippedCount = 0;
+    
+    for (const file of files) {
+      const parsedData = parseFilename(file.name);
+      
+      if (!parsedData) {
+        skippedCount++;
+        continue;
+      }
+      
+      // Check if product already exists by imageUrl
+      const existingProducts = await storage.getAllProducts();
+      const exists = existingProducts.some((p: any) => p.imageUrl === file.url);
+      
+      if (!exists) {
+        // Create new product
+        await storage.createProduct({
+          name: parsedData.description,
+          category: parsedData.category,
+          description: parsedData.description,
+          price: parsedData.price,
+          imageUrl: file.url
+        });
+        
+        syncedCount++;
+        console.log(`Created product: ${parsedData.description} (${parsedData.category})`);
+      } else {
+        skippedCount++;
+      }
+    }
+    
+    const statusMessage = `Sync completed: ${syncedCount} new products created, ${skippedCount} skipped`;
+    autoSyncState.lastSyncStatus = statusMessage;
+    console.log(statusMessage);
+    
+    return { success: true, syncedCount, skippedCount, message: statusMessage };
+    
+  } catch (error) {
+    const errorMessage = `Sync failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    autoSyncState.lastSyncStatus = errorMessage;
+    console.error(errorMessage);
+    throw error;
+  }
+};
+
+// Schedule next sync with random delay
+const scheduleNextSync = () => {
+  if (autoSyncState.syncTimer) {
+    clearTimeout(autoSyncState.syncTimer);
+  }
+  
+  // Random time between 1-5 minutes (60000-300000 ms)
+  const randomDelay = Math.floor(Math.random() * (300000 - 60000 + 1)) + 60000;
+  autoSyncState.nextSyncTime = new Date(Date.now() + randomDelay);
+  
+  autoSyncState.syncTimer = setTimeout(async () => {
+    if (autoSyncState.isActive) {
+      try {
+        await syncImagesFromImageKit();
+      } catch (error) {
+        console.error("Auto-sync error:", error);
+      }
+      
+      // Schedule next sync if still active
+      if (autoSyncState.isActive) {
+        scheduleNextSync();
+      }
+    }
+  }, randomDelay);
+  
+  console.log(`Next sync scheduled for: ${autoSyncState.nextSyncTime?.toISOString()}`);
 };
 
 // Helper function to make ImageKit API calls
@@ -154,6 +275,59 @@ router.post("/add-image", upload.single("file"), async (req: MulterRequest, res:
     console.error("Error uploading image:", error);
     res.status(500).json({ 
       error: "Failed to upload image", 
+      details: error instanceof Error ? error.message : "Unknown error" 
+    });
+  }
+});
+
+// Get sync status endpoint
+router.get("/sync-status", (req, res) => {
+  try {
+    res.json({
+      isActive: autoSyncState.isActive,
+      status: autoSyncState.lastSyncStatus,
+      nextSyncTime: autoSyncState.nextSyncTime?.toISOString() || null
+    });
+  } catch (error) {
+    console.error("Error getting sync status:", error);
+    res.status(500).json({ error: "Failed to get sync status" });
+  }
+});
+
+// Activate sync endpoint
+router.post("/activate-sync", async (req, res) => {
+  try {
+    if (autoSyncState.isActive) {
+      return res.json({ 
+        success: true, 
+        message: "Auto-sync is already active",
+        isActive: true 
+      });
+    }
+
+    autoSyncState.isActive = true;
+    autoSyncState.lastSyncStatus = "Auto-sync activated";
+    
+    // Perform initial sync
+    const initialSyncResult = await syncImagesFromImageKit();
+    
+    // Schedule next sync
+    scheduleNextSync();
+    
+    console.log("Auto-sync system activated");
+    
+    res.json({
+      success: true,
+      message: "Auto-sync activated successfully",
+      isActive: true,
+      initialSync: initialSyncResult
+    });
+    
+  } catch (error) {
+    console.error("Error activating sync:", error);
+    autoSyncState.isActive = false;
+    res.status(500).json({ 
+      error: "Failed to activate sync", 
       details: error instanceof Error ? error.message : "Unknown error" 
     });
   }

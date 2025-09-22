@@ -6,6 +6,7 @@ export interface IStorage {
   // Product methods
   getProduct(id: string): Promise<Product | undefined>;
   getProductsByCategory(category: string): Promise<Product[]>;
+  getAllProducts(): Promise<Product[]>;
   createProduct(product: InsertProduct): Promise<Product>;
   
   // Consultation methods
@@ -41,6 +42,10 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getAllProducts(): Promise<Product[]> {
+    return Array.from(this.products.values());
+  }
+
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
     const id = randomUUID();
     const product: Product = { ...insertProduct, id };
@@ -55,7 +60,12 @@ export class MemStorage implements IStorage {
 
   async createConsultation(insertConsultation: InsertConsultation): Promise<Consultation> {
     const id = randomUUID();
-    const consultation: Consultation = { ...insertConsultation, id };
+    const consultation: Consultation = { 
+      ...insertConsultation, 
+      id,
+      fabricType: insertConsultation.fabricType || null,
+      fabricColor: insertConsultation.fabricColor || null
+    };
     this.consultations.set(id, consultation);
     return consultation;
   }
@@ -69,7 +79,11 @@ export class MemStorage implements IStorage {
 
   async addCartItem(insertCartItem: InsertCartItem): Promise<CartItem> {
     const id = randomUUID();
-    const cartItem: CartItem = { ...insertCartItem, id };
+    const cartItem: CartItem = { 
+      ...insertCartItem, 
+      id,
+      quantity: insertCartItem.quantity || 1
+    };
     this.cartItems.set(id, cartItem);
     return cartItem;
   }
