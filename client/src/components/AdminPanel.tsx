@@ -56,7 +56,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     try {
       const response = await fetch("/api/admin/remove-image", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': 'Bearer 9980'
+        },
         body: JSON.stringify({
           category: removeCategory,
           imageName: removeImageName,
@@ -99,7 +102,11 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
   const fetchSyncStatus = async () => {
     try {
-      const response = await fetch("/api/admin/sync-status");
+      const response = await fetch("/api/admin/sync-status", {
+        headers: {
+          'Authorization': 'Bearer 9980'
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setIsSyncActive(data.isActive);
@@ -116,7 +123,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     try {
       const response = await fetch("/api/admin/activate-sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': 'Bearer 9980'
+        },
       });
 
       if (!response.ok) {
@@ -173,6 +183,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
       const response = await fetch("/api/admin/add-image", {
         method: "POST",
+        headers: {
+          'Authorization': 'Bearer 9980'
+        },
         body: formData,
       });
 

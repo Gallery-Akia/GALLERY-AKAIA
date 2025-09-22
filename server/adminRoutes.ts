@@ -9,6 +9,21 @@ interface MulterRequest extends Request {
 
 const router = Router();
 
+// Middleware to check admin password
+const checkAdminAuth = (req: Request, res: Response, next: any) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Admin authentication required' });
+  }
+  
+  const token = authHeader.substring(7);
+  if (token !== '9980') {
+    return res.status(401).json({ error: 'Invalid admin credentials' });
+  }
+  
+  next();
+};
+
 // Configure multer for file uploads
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -36,46 +51,77 @@ let autoSyncState = {
 
 // Parse filename to extract product data
 const parseFilename = (filename: string) => {
+  // Remove file extension
+  const nameWithoutExt = filename.replace(/\.[^/.]+$/, "");
+  
   // Expected format: category_price_description_randomNumbers
-  const parts = filename.split('_');
+  const parts = nameWithoutExt.split('_');
   
   if (parts.length < 3) {
     return null;
   }
   
   const category = parts[0];
+  const validCategories = ["bedroom", "hallway", "living-room", "bathroom"];
+  
+  if (!validCategories.includes(category)) {
+    return null;
+  }
+  
   const price = parseInt(parts[1]) || 0;
   const description = parts.slice(2, -1).join(' ').replace(/_/g, ' ');
+  
+  if (!description.trim()) {
+    return null;
+  }
   
   return {
     category,
     price: price * 100, // Convert to cents
-    description
+    description: description.trim()
   };
 };
 
-// Sync all images from ImageKit
+// Sync all images from ImageKit with pagination
 const syncImagesFromImageKit = async () => {
   try {
     console.log("Starting ImageKit sync...");
     
-    // Fetch all files from ImageKit
-    const searchResponse = await makeImageKitRequest(
-      "https://api.imagekit.io/v1/files",
-      { method: "GET" }
-    );
+    let allFiles: any[] = [];
+    let skip = 0;
+    const limit = 100;
+    let hasMore = true;
     
-    if (!searchResponse.ok) {
-      throw new Error("Failed to fetch files from ImageKit");
+    // Fetch all files with pagination
+    while (hasMore) {
+      const searchResponse = await makeImageKitRequest(
+        `https://api.imagekit.io/v1/files?limit=${limit}&skip=${skip}`,
+        { method: "GET" }
+      );
+      
+      if (!searchResponse.ok) {
+        throw new Error("Failed to fetch files from ImageKit");
+      }
+      
+      const files = await searchResponse.json();
+      allFiles = allFiles.concat(files);
+      
+      if (files.length < limit) {
+        hasMore = false;
+      } else {
+        skip += limit;
+      }
+      
+      // Add delay between requests to respect rate limits
+      await new Promise(resolve => setTimeout(resolve, 200));
     }
     
-    const files = await searchResponse.json();
-    console.log(`Found ${files.length} files in ImageKit`);
+    console.log(`Found ${allFiles.length} files in ImageKit`);
     
     let syncedCount = 0;
     let skippedCount = 0;
     
-    for (const file of files) {
+    for (const file of allFiles) {
       const parsedData = parseFilename(file.name);
       
       if (!parsedData) {
@@ -166,7 +212,7 @@ const makeImageKitRequest = async (url: string, options: RequestInit) => {
 };
 
 // Remove image endpoint
-router.delete("/remove-image", async (req, res) => {
+router.delete("/remove-image", checkAdminAuth, async (req, res) => {
   try {
     const { category, imageName } = req.body;
     
@@ -224,7 +270,7 @@ router.delete("/remove-image", async (req, res) => {
 });
 
 // Add image endpoint
-router.post("/add-image", upload.single("file"), async (req: MulterRequest, res: Response) => {
+router.post("/add-image", checkAdminAuth, upload.single("file"), async (req: MulterRequest, res: Response) => {
   try {
     const { fileName, category, price, description } = req.body;
     const file = req.file;
@@ -281,7 +327,7 @@ router.post("/add-image", upload.single("file"), async (req: MulterRequest, res:
 });
 
 // Get sync status endpoint
-router.get("/sync-status", (req, res) => {
+router.get("/sync-status", checkAdminAuth, (req, res) => {
   try {
     res.json({
       isActive: autoSyncState.isActive,
@@ -295,7 +341,7 @@ router.get("/sync-status", (req, res) => {
 });
 
 // Activate sync endpoint
-router.post("/activate-sync", async (req, res) => {
+router.post("/activate-sync", checkAdminAuth, async (req, res) => {
   try {
     if (autoSyncState.isActive) {
       return res.json({ 
