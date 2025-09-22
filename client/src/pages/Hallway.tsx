@@ -1,38 +1,43 @@
+import { useQuery } from "@tanstack/react-query";
 import CategoryPage from "./CategoryPage";
 import hallwayImage from "@assets/generated_images/Elegant_hallway_furniture_display_c912b352.png";
+import { Product } from "@shared/schema";
 
 export default function Hallway() {
-  // todo: remove mock functionality - replace with real product data
-  const products = [
-    {
-      id: "console-modern",
-      name: "Modern Console Table",
-      description: "Sleek console table with marble top and gold accents, perfect for entryway styling",
-      price: 89900, // $899.00
-      imageUrl: hallwayImage,
-    },
-    {
-      id: "mirror-decorative",
-      name: "Decorative Wall Mirror",
-      description: "Large ornate mirror with sophisticated frame design to enhance your hallway space",
-      price: 45900, // $459.00
-      imageUrl: hallwayImage,
-    },
-    {
-      id: "coat-rack-premium",
-      name: "Premium Coat Rack",
-      description: "Elegant standing coat rack with multiple hooks and umbrella storage base",
-      price: 32900, // $329.00
-      imageUrl: hallwayImage,
-    },
-    {
-      id: "storage-bench",
-      name: "Hallway Storage Bench",
-      description: "Upholstered bench with hidden storage compartment, ideal for shoes and accessories",
-      price: 69900, // $699.00
-      imageUrl: hallwayImage,
-    },
-  ];
+  const { data: products = [], isLoading, error } = useQuery<Product[]>({
+    queryKey: ['/api/products', 'hallway'],
+    queryFn: async () => {
+      const response = await fetch('/api/products/hallway');
+      if (!response.ok) {
+        throw new Error('Failed to fetch hallway products');
+      }
+      return response.json();
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>Loading hallway products...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Failed to load products</p>
+          <button onClick={() => window.location.reload()} className="text-blue-600 hover:underline">
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <CategoryPage

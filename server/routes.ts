@@ -7,6 +7,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes
   app.use("/api/admin", adminRoutes);
 
+  // Product routes
+  app.get("/api/products/:category", async (req, res) => {
+    try {
+      const category = req.params.category;
+      const products = await storage.getProductsByCategory(category);
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching products by category:", error);
+      res.status(500).json({ error: "Failed to fetch products" });
+    }
+  });
+
+  app.get("/api/products", async (req, res) => {
+    try {
+      const products = await storage.getAllProducts();
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching all products:", error);
+      res.status(500).json({ error: "Failed to fetch products" });
+    }
+  });
+
   // Consultation routes
   app.post("/api/consultations", async (req, res) => {
     try {
