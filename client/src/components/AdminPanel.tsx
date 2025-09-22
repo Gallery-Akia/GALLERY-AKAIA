@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Upload } from "lucide-react";
+import { Trash2, Upload, Play, Clock } from "lucide-react";
 
 interface AdminPanelProps {
   open: boolean;
@@ -33,6 +33,12 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const [addDescription, setAddDescription] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+
+  // Auto-sync state
+  const [isSyncActive, setIsSyncActive] = useState(false);
+  const [syncStatus, setSyncStatus] = useState("");
+  const [isActivating, setIsActivating] = useState(false);
+  const [nextSyncTime, setNextSyncTime] = useState<string>("");
 
   const categories = ["bedroom", "hallway", "living-room", "bathroom"];
 
@@ -82,6 +88,62 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
   const generateRandomNumbers = () => {
     return Math.random().toString(36).substring(2, 10);
+  };
+
+  // Fetch sync status on component mount
+  useEffect(() => {
+    if (open) {
+      fetchSyncStatus();
+    }
+  }, [open]);
+
+  const fetchSyncStatus = async () => {
+    try {
+      const response = await fetch("/api/admin/sync-status");
+      if (response.ok) {
+        const data = await response.json();
+        setIsSyncActive(data.isActive);
+        setSyncStatus(data.status || "");
+        setNextSyncTime(data.nextSyncTime || "");
+      }
+    } catch (error) {
+      console.error("Error fetching sync status:", error);
+    }
+  };
+
+  const handleActivateSync = async () => {
+    setIsActivating(true);
+    try {
+      const response = await fetch("/api/admin/activate-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to activate sync");
+      }
+
+      const result = await response.json();
+      
+      toast({
+        title: "Success",
+        description: "Auto-sync system activated! The system will now sync images every 1-5 minutes.",
+      });
+
+      setIsSyncActive(true);
+      setSyncStatus(result.message || "Sync activated");
+      await fetchSyncStatus();
+      
+    } catch (error) {
+      console.error("Error activating sync:", error);
+      toast({
+        title: "Error",
+        description: "Failed to activate sync system",
+        variant: "destructive",
+      });
+    } finally {
+      setIsActivating(false);
+    }
   };
 
   const handleAddImage = async () => {
@@ -155,9 +217,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         </DialogHeader>
 
         <Tabs defaultValue="remove" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="remove">Remove Image</TabsTrigger>
             <TabsTrigger value="add">Add Image</TabsTrigger>
+            <TabsTrigger value="sync">Auto-Sync</TabsTrigger>
           </TabsList>
 
           {/* Remove Image Tab */}
@@ -285,6 +348,67 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
                   </>
                 )}
               </Button>
+            </div>
+          </TabsContent>
+
+          {/* Auto-Sync Tab */}
+          <TabsContent value="sync" className="space-y-4">
+            <div className="space-y-4">
+              <div>
+                <Label>Auto-Sync System</Label>
+                <p className="text-sm text-muted-foreground">
+                  Automatically syncs all images from ImageKit and creates products based on filename format: category_price_description_randomNumbers
+                </p>
+              </div>
+
+              <div className="p-4 border rounded-md space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className={`w-3 h-3 rounded-full ${isSyncActive ? 'bg-green-500' : 'bg-red-500'}`} />
+                  <span className="font-medium">
+                    Status: {isSyncActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                
+                {syncStatus && (
+                  <p className="text-sm text-muted-foreground">{syncStatus}</p>
+                )}
+                
+                {nextSyncTime && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Clock className="w-4 h-4" />
+                    <span>Next sync: {nextSyncTime}</span>
+                  </div>
+                )}
+              </div>
+
+              {!isSyncActive && (
+                <Button
+                  onClick={handleActivateSync}
+                  disabled={isActivating}
+                  className="w-full"
+                  data-testid="button-activate-sync"
+                >
+                  {isActivating ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Activating...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="mr-2 h-4 w-4" />
+                      Activate Auto-Sync
+                    </>
+                  )}
+                </Button>
+              )}
+
+              {isSyncActive && (
+                <div className="text-center py-4">
+                  <p className="text-green-600 font-medium">
+                    Auto-sync is running! The system will automatically sync images every 1-5 minutes.
+                  </p>
+                </div>
+              )}
             </div>
           </TabsContent>
         </Tabs>
