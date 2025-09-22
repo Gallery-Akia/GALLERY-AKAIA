@@ -104,7 +104,7 @@ Please confirm availability and delivery details. Thank you!`;
           {items.map((item) => {
             const itemKey = `${item.id}-${item.fabricType ?? 'default'}-${item.fabricColor ?? 'default'}`;
             return (
-            <div key={itemKey} className="flex items-center space-x-4 p-4 bg-muted/50 rounded-lg" data-testid={`cart-item-${item.id}`}>
+              <div key={itemKey} className="flex items-center space-x-4 p-4 bg-muted/50 rounded-lg" data-testid={`cart-item-${item.id}`}>
               <img
                 src={item.imageUrl}
                 alt={item.name}
@@ -151,7 +151,8 @@ Please confirm availability and delivery details. Thank you!`;
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <Separator />
