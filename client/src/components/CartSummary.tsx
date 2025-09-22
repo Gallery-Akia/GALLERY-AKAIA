@@ -101,8 +101,10 @@ Please confirm availability and delivery details. Thank you!`;
       <CardContent className="space-y-6">
         {/* Cart Items */}
         <div className="space-y-4">
-          {items.map((item) => (
-            <div key={item.id} className="flex items-center space-x-4 p-4 bg-muted/50 rounded-lg" data-testid={`cart-item-${item.id}`}>
+          {items.map((item) => {
+            const itemKey = `${item.id}-${item.fabricType ?? 'default'}-${item.fabricColor ?? 'default'}`;
+            return (
+            <div key={itemKey} className="flex items-center space-x-4 p-4 bg-muted/50 rounded-lg" data-testid={`cart-item-${item.id}`}>
               <img
                 src={item.imageUrl}
                 alt={item.name}
