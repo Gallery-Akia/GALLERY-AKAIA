@@ -7,6 +7,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes
   app.use("/api/admin", adminRoutes);
 
+  // Public routes for fabric types and colors (no auth required)
+  app.get("/api/fabric-types", async (req, res) => {
+    try {
+      const fabricTypes = await storage.getAllFabricTypes();
+      res.json(fabricTypes);
+    } catch (error) {
+      console.error("Error fetching fabric types:", error);
+      res.status(500).json({ error: "Failed to fetch fabric types" });
+    }
+  });
+
+  app.get("/api/fabric-colors", async (req, res) => {
+    try {
+      const fabricColors = await storage.getAllFabricColors();
+      res.json(fabricColors);
+    } catch (error) {
+      console.error("Error fetching fabric colors:", error);
+      res.status(500).json({ error: "Failed to fetch fabric colors" });
+    }
+  });
+
+  app.get("/api/categories", async (req, res) => {
+    try {
+      const categories = await storage.getAllCategories();
+      res.json(categories);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+      res.status(500).json({ error: "Failed to fetch categories" });
+    }
+  });
+
   // Product routes
   app.get("/api/products/:category", async (req, res) => {
     try {

@@ -12,17 +12,65 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Upload, Play, Clock } from "lucide-react";
+import { Trash2, Upload, Play, Clock, Plus, Pencil, Settings } from "lucide-react";
 
 interface AdminPanelProps {
   open: boolean;
   onClose: () => void;
 }
 
+interface Category {
+  id: string;
+  name: string;
+  displayName: string;
+}
+
+interface FabricType {
+  id: string;
+  value: string;
+  label: string;
+}
+
+interface FabricColor {
+  id: string;
+  value: string;
+  label: string;
+}
+
+interface AvailableImage {
+  name: string;
+  category: string;
+  imageUrl: string;
+  fileName: string;
+}
+
 export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const { toast } = useToast();
   
-  // Remove image state
+  // Categories state
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryDisplayName, setNewCategoryDisplayName] = useState("");
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
+  
+  // Fabric types state
+  const [fabricTypes, setFabricTypes] = useState<FabricType[]>([]);
+  const [newFabricValue, setNewFabricValue] = useState("");
+  const [newFabricLabel, setNewFabricLabel] = useState("");
+  const [editingFabric, setEditingFabric] = useState<string | null>(null);
+  const [isCreatingFabric, setIsCreatingFabric] = useState(false);
+  
+  // Fabric colors state
+  const [fabricColors, setFabricColors] = useState<FabricColor[]>([]);
+  const [newColorValue, setNewColorValue] = useState("");
+  const [newColorLabel, setNewColorLabel] = useState("");
+  const [editingColor, setEditingColor] = useState<string | null>(null);
+  const [isCreatingColor, setIsCreatingColor] = useState(false);
+
+  // Available images state
+  const [availableImages, setAvailableImages] = useState<AvailableImage[]>([]);
+  
+  // Remove image state (now uses dropdown)
   const [removeCategory, setRemoveCategory] = useState("");
   const [removeImageName, setRemoveImageName] = useState("");
   const [isRemoving, setIsRemoving] = useState(false);
@@ -40,8 +88,6 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const [isActivating, setIsActivating] = useState(false);
   const [nextSyncTime, setNextSyncTime] = useState<string>("");
 
-  const categories = ["bedroom", "hallway", "living-room", "bathroom"];
-
   const handleRemoveImage = async () => {
     if (!removeCategory || !removeImageName) {
       toast({
@@ -58,7 +104,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "DELETE",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': 'Bearer 9980'
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
         },
         body: JSON.stringify({
           category: removeCategory,
@@ -93,18 +139,79 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     return Math.random().toString(36).substring(2, 10);
   };
 
-  // Fetch sync status on component mount
+  // Fetch all data on component mount
   useEffect(() => {
     if (open) {
       fetchSyncStatus();
+      fetchCategories();
+      fetchFabricTypes();
+      fetchFabricColors();
+      fetchAvailableImages();
     }
   }, [open]);
+
+  // Data fetching functions
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch("/api/admin/categories", {
+        headers: { 'Authorization': 'Bearer 9980' }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setCategories(data);
+      }
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+
+  const fetchFabricTypes = async () => {
+    try {
+      const response = await fetch("/api/admin/fabric-types", {
+        headers: { 'Authorization': 'Bearer 9980' }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFabricTypes(data);
+      }
+    } catch (error) {
+      console.error("Error fetching fabric types:", error);
+    }
+  };
+
+  const fetchFabricColors = async () => {
+    try {
+      const response = await fetch("/api/admin/fabric-colors", {
+        headers: { 'Authorization': 'Bearer 9980' }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFabricColors(data);
+      }
+    } catch (error) {
+      console.error("Error fetching fabric colors:", error);
+    }
+  };
+
+  const fetchAvailableImages = async () => {
+    try {
+      const response = await fetch("/api/admin/available-images", {
+        headers: { 'Authorization': 'Bearer 9980' }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setAvailableImages(data);
+      }
+    } catch (error) {
+      console.error("Error fetching available images:", error);
+    }
+  };
 
   const fetchSyncStatus = async () => {
     try {
       const response = await fetch("/api/admin/sync-status", {
         headers: {
-          'Authorization': 'Bearer 9980'
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
         }
       });
       if (response.ok) {
@@ -118,6 +225,313 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     }
   };
 
+  // Category management functions
+  const handleCreateCategory = async () => {
+    if (!newCategoryName || !newCategoryDisplayName) {
+      toast({
+        title: "Error",
+        description: "Please provide both category name and display name",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCreatingCategory(true);
+    try {
+      const response = await fetch("/api/admin/categories", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+        body: JSON.stringify({
+          name: newCategoryName,
+          displayName: newCategoryDisplayName,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create category");
+      }
+
+      const result = await response.json();
+      
+      toast({
+        title: "Success",
+        description: `Category "${result.category.displayName}" created successfully`,
+      });
+
+      // Refresh categories and auto-select new category in add image form
+      await fetchCategories();
+      setAddCategory(result.category.name);
+      setNewCategoryName("");
+      setNewCategoryDisplayName("");
+      
+    } catch (error) {
+      console.error("Error creating category:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create category",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingCategory(false);
+    }
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    try {
+      const response = await fetch(`/api/admin/categories/${id}`, {
+        method: "DELETE",
+        headers: {
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete category");
+      }
+
+      toast({
+        title: "Success",
+        description: "Category deleted successfully",
+      });
+
+      fetchCategories();
+    } catch (error) {
+      console.error("Error deleting category:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete category",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Fabric management functions
+  const handleCreateFabricType = async () => {
+    if (!newFabricValue || !newFabricLabel) {
+      toast({
+        title: "Error",
+        description: "Please provide both value and label for fabric type",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCreatingFabric(true);
+    try {
+      const response = await fetch("/api/admin/fabric-types", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+        body: JSON.stringify({
+          value: newFabricValue,
+          label: newFabricLabel,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create fabric type");
+      }
+
+      toast({
+        title: "Success",
+        description: "Fabric type created successfully",
+      });
+
+      fetchFabricTypes();
+      setNewFabricValue("");
+      setNewFabricLabel("");
+      
+    } catch (error) {
+      console.error("Error creating fabric type:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create fabric type",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingFabric(false);
+    }
+  };
+
+  const handleUpdateFabricType = async (id: string, value: string, label: string) => {
+    try {
+      const response = await fetch(`/api/admin/fabric-types/${id}`, {
+        method: "PUT",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+        body: JSON.stringify({ value, label }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update fabric type");
+      }
+
+      toast({
+        title: "Success",
+        description: "Fabric type updated successfully",
+      });
+
+      fetchFabricTypes();
+      setEditingFabric(null);
+      
+    } catch (error) {
+      console.error("Error updating fabric type:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update fabric type",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteFabricType = async (id: string) => {
+    try {
+      const response = await fetch(`/api/admin/fabric-types/${id}`, {
+        method: "DELETE",
+        headers: {
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete fabric type");
+      }
+
+      toast({
+        title: "Success",
+        description: "Fabric type deleted successfully",
+      });
+
+      fetchFabricTypes();
+    } catch (error) {
+      console.error("Error deleting fabric type:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete fabric type",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Color management functions (similar to fabric types)
+  const handleCreateFabricColor = async () => {
+    if (!newColorValue || !newColorLabel) {
+      toast({
+        title: "Error",
+        description: "Please provide both value and label for fabric color",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCreatingColor(true);
+    try {
+      const response = await fetch("/api/admin/fabric-colors", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+        body: JSON.stringify({
+          value: newColorValue,
+          label: newColorLabel,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create fabric color");
+      }
+
+      toast({
+        title: "Success",
+        description: "Fabric color created successfully",
+      });
+
+      fetchFabricColors();
+      setNewColorValue("");
+      setNewColorLabel("");
+      
+    } catch (error) {
+      console.error("Error creating fabric color:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create fabric color",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreatingColor(false);
+    }
+  };
+
+  const handleUpdateFabricColor = async (id: string, value: string, label: string) => {
+    try {
+      const response = await fetch(`/api/admin/fabric-colors/${id}`, {
+        method: "PUT",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+        body: JSON.stringify({ value, label }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update fabric color");
+      }
+
+      toast({
+        title: "Success",
+        description: "Fabric color updated successfully",
+      });
+
+      fetchFabricColors();
+      setEditingColor(null);
+      
+    } catch (error) {
+      console.error("Error updating fabric color:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update fabric color",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteFabricColor = async (id: string) => {
+    try {
+      const response = await fetch(`/api/admin/fabric-colors/${id}`, {
+        method: "DELETE",
+        headers: {
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete fabric color");
+      }
+
+      toast({
+        title: "Success",
+        description: "Fabric color deleted successfully",
+      });
+
+      fetchFabricColors();
+    } catch (error) {
+      console.error("Error deleting fabric color:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete fabric color",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleActivateSync = async () => {
     setIsActivating(true);
     try {
@@ -125,7 +539,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': 'Bearer 9980'
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
         },
       });
 
@@ -184,7 +598,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       const response = await fetch("/api/admin/add-image", {
         method: "POST",
         headers: {
-          'Authorization': 'Bearer 9980'
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
         },
         body: formData,
       });
@@ -230,10 +644,13 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         </DialogHeader>
 
         <Tabs defaultValue="remove" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="remove">Remove Image</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="remove">Remove</TabsTrigger>
             <TabsTrigger value="add">Add Image</TabsTrigger>
-            <TabsTrigger value="sync">Auto-Sync</TabsTrigger>
+            <TabsTrigger value="categories">Categories</TabsTrigger>
+            <TabsTrigger value="fabrics">Fabrics</TabsTrigger>
+            <TabsTrigger value="colors">Colors</TabsTrigger>
+            <TabsTrigger value="sync">Sync</TabsTrigger>
           </TabsList>
 
           {/* Remove Image Tab */}
@@ -247,8 +664,8 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((category) => (
-                      <SelectItem key={category} value={category}>
-                        {category}
+                      <SelectItem key={category.id} value={category.name}>
+                        {category.displayName}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -256,13 +673,26 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
               </div>
 
               <div>
-                <Label>Image Name (filename without extension)</Label>
-                <Input
-                  value={removeImageName}
-                  onChange={(e) => setRemoveImageName(e.target.value)}
-                  placeholder="e.g., bedroom_1899_luxury_bed_abc123"
-                  data-testid="input-remove-image-name"
-                />
+                <Label>Select Image to Remove</Label>
+                <Select value={removeImageName} onValueChange={setRemoveImageName}>
+                  <SelectTrigger data-testid="select-remove-image">
+                    <SelectValue placeholder="Select an image to remove" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableImages
+                      .filter(image => !removeCategory || image.category === removeCategory)
+                      .map((image) => (
+                        <SelectItem key={image.fileName} value={image.fileName || image.name}>
+                          {image.name} ({image.category})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                {availableImages.length === 0 && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    No images available. Upload some images first.
+                  </p>
+                )}
               </div>
 
               <Button
@@ -298,8 +728,8 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((category) => (
-                      <SelectItem key={category} value={category}>
-                        {category}
+                      <SelectItem key={category.id} value={category.name}>
+                        {category.displayName}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -422,6 +852,291 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
                   </p>
                 </div>
               )}
+            </div>
+          </TabsContent>
+
+          {/* Categories Management Tab */}
+          <TabsContent value="categories" className="space-y-4">
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Category Management</h3>
+              
+              {/* Add New Category */}
+              <div className="border rounded-lg p-4 space-y-4">
+                <h4 className="font-medium">Add New Category</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Category Name (URL-friendly)</Label>
+                    <Input
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder="e.g., living-room"
+                      data-testid="input-new-category-name"
+                    />
+                  </div>
+                  <div>
+                    <Label>Display Name</Label>
+                    <Input
+                      value={newCategoryDisplayName}
+                      onChange={(e) => setNewCategoryDisplayName(e.target.value)}
+                      placeholder="e.g., Living Room"
+                      data-testid="input-new-category-display-name"
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={handleCreateCategory}
+                  disabled={isCreatingCategory || !newCategoryName || !newCategoryDisplayName}
+                  data-testid="button-create-category"
+                >
+                  {isCreatingCategory ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Category
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* Existing Categories */}
+              <div className="border rounded-lg p-4">
+                <h4 className="font-medium mb-3">Existing Categories</h4>
+                <div className="space-y-2">
+                  {categories.map((category) => (
+                    <div key={category.id} className="flex items-center justify-between p-2 border rounded">
+                      <div>
+                        <span className="font-medium">{category.displayName}</span>
+                        <span className="text-sm text-muted-foreground ml-2">({category.name})</span>
+                      </div>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleDeleteCategory(category.id)}
+                        data-testid={`button-delete-category-${category.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {categories.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No categories found.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          {/* Fabric Types Management Tab */}
+          <TabsContent value="fabrics" className="space-y-4">
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Fabric Types Management</h3>
+              
+              {/* Add New Fabric Type */}
+              <div className="border rounded-lg p-4 space-y-4">
+                <h4 className="font-medium">Add New Fabric Type</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Value (English)</Label>
+                    <Input
+                      value={newFabricValue}
+                      onChange={(e) => setNewFabricValue(e.target.value)}
+                      placeholder="e.g., cotton"
+                      data-testid="input-new-fabric-value"
+                    />
+                  </div>
+                  <div>
+                    <Label>Label (Arabic)</Label>
+                    <Input
+                      value={newFabricLabel}
+                      onChange={(e) => setNewFabricLabel(e.target.value)}
+                      placeholder="e.g., القطن"
+                      data-testid="input-new-fabric-label"
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={handleCreateFabricType}
+                  disabled={isCreatingFabric || !newFabricValue || !newFabricLabel}
+                  data-testid="button-create-fabric"
+                >
+                  {isCreatingFabric ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Fabric Type
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* Existing Fabric Types */}
+              <div className="border rounded-lg p-4">
+                <h4 className="font-medium mb-3">Existing Fabric Types</h4>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {fabricTypes.map((fabric) => (
+                    <div key={fabric.id} className="flex items-center justify-between p-2 border rounded">
+                      {editingFabric === fabric.id ? (
+                        <div className="flex gap-2 flex-1">
+                          <Input
+                            defaultValue={fabric.value}
+                            placeholder="Value"
+                            className="flex-1"
+                            onBlur={(e) => {
+                              const label = document.querySelector(`input[data-fabric-label="${fabric.id}"]`) as HTMLInputElement;
+                              handleUpdateFabricType(fabric.id, e.target.value, label?.value || fabric.label);
+                            }}
+                          />
+                          <Input
+                            defaultValue={fabric.label}
+                            placeholder="Label"
+                            className="flex-1"
+                            data-fabric-label={fabric.id}
+                          />
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="font-medium">{fabric.label}</span>
+                          <span className="text-sm text-muted-foreground ml-2">({fabric.value})</span>
+                        </div>
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingFabric(editingFabric === fabric.id ? null : fabric.id)}
+                          data-testid={`button-edit-fabric-${fabric.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteFabricType(fabric.id)}
+                          data-testid={`button-delete-fabric-${fabric.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {fabricTypes.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No fabric types found.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          {/* Fabric Colors Management Tab */}
+          <TabsContent value="colors" className="space-y-4">
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Fabric Colors Management</h3>
+              
+              {/* Add New Fabric Color */}
+              <div className="border rounded-lg p-4 space-y-4">
+                <h4 className="font-medium">Add New Fabric Color</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Value (English)</Label>
+                    <Input
+                      value={newColorValue}
+                      onChange={(e) => setNewColorValue(e.target.value)}
+                      placeholder="e.g., white"
+                      data-testid="input-new-color-value"
+                    />
+                  </div>
+                  <div>
+                    <Label>Label (Arabic)</Label>
+                    <Input
+                      value={newColorLabel}
+                      onChange={(e) => setNewColorLabel(e.target.value)}
+                      placeholder="e.g., أبيض"
+                      data-testid="input-new-color-label"
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={handleCreateFabricColor}
+                  disabled={isCreatingColor || !newColorValue || !newColorLabel}
+                  data-testid="button-create-color"
+                >
+                  {isCreatingColor ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Fabric Color
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* Existing Fabric Colors */}
+              <div className="border rounded-lg p-4">
+                <h4 className="font-medium mb-3">Existing Fabric Colors</h4>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {fabricColors.map((color) => (
+                    <div key={color.id} className="flex items-center justify-between p-2 border rounded">
+                      {editingColor === color.id ? (
+                        <div className="flex gap-2 flex-1">
+                          <Input
+                            defaultValue={color.value}
+                            placeholder="Value"
+                            className="flex-1"
+                            onBlur={(e) => {
+                              const label = document.querySelector(`input[data-color-label="${color.id}"]`) as HTMLInputElement;
+                              handleUpdateFabricColor(color.id, e.target.value, label?.value || color.label);
+                            }}
+                          />
+                          <Input
+                            defaultValue={color.label}
+                            placeholder="Label"
+                            className="flex-1"
+                            data-color-label={color.id}
+                          />
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="font-medium">{color.label}</span>
+                          <span className="text-sm text-muted-foreground ml-2">({color.value})</span>
+                        </div>
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingColor(editingColor === color.id ? null : color.id)}
+                          data-testid={`button-edit-color-${color.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteFabricColor(color.id)}
+                          data-testid={`button-delete-color-${color.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {fabricColors.length === 0 && (
+                    <p className="text-sm text-muted-foreground">No fabric colors found.</p>
+                  )}
+                </div>
+              </div>
             </div>
           </TabsContent>
         </Tabs>

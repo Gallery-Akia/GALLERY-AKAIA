@@ -17,7 +17,8 @@ const checkAdminAuth = (req: Request, res: Response, next: any) => {
   }
   
   const token = authHeader.substring(7);
-  if (token !== '9980') {
+  const adminToken = process.env.ADMIN_TOKEN || '9980'; // Default fallback for development
+  if (token !== adminToken) {
     return res.status(401).json({ error: 'Invalid admin credentials' });
   }
   
@@ -50,7 +51,7 @@ let autoSyncState = {
 };
 
 // Parse filename to extract product data
-const parseFilename = (filename: string) => {
+const parseFilename = async (filename: string) => {
   // Remove file extension
   const nameWithoutExt = filename.replace(/\.[^/.]+$/, "");
   
@@ -62,9 +63,12 @@ const parseFilename = (filename: string) => {
   }
   
   const category = parts[0];
-  const validCategories = ["bedroom", "hallway", "living-room", "bathroom"];
   
-  if (!validCategories.includes(category)) {
+  // Get valid categories dynamically from storage
+  const validCategories = await storage.getAllCategories();
+  const validCategoryNames = validCategories.map(cat => cat.name);
+  
+  if (!validCategoryNames.includes(category)) {
     return null;
   }
   
@@ -122,7 +126,7 @@ const syncImagesFromImageKit = async () => {
     let skippedCount = 0;
     
     for (const file of allFiles) {
-      const parsedData = parseFilename(file.name);
+      const parsedData = await parseFilename(file.name);
       
       if (!parsedData) {
         skippedCount++;
@@ -376,6 +380,170 @@ router.post("/activate-sync", checkAdminAuth, async (req, res) => {
       error: "Failed to activate sync", 
       details: error instanceof Error ? error.message : "Unknown error" 
     });
+  }
+});
+
+// Category management endpoints
+router.get("/categories", checkAdminAuth, async (req, res) => {
+  try {
+    const categories = await storage.getAllCategories();
+    res.json(categories);
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+    res.status(500).json({ error: "Failed to fetch categories" });
+  }
+});
+
+router.post("/categories", checkAdminAuth, async (req, res) => {
+  try {
+    const { name, displayName } = req.body;
+    if (!name || !displayName) {
+      return res.status(400).json({ error: "Name and display name are required" });
+    }
+
+    const category = await storage.createCategory({ name, displayName });
+    res.json({ success: true, category });
+  } catch (error) {
+    console.error("Error creating category:", error);
+    res.status(500).json({ error: "Failed to create category" });
+  }
+});
+
+router.delete("/categories/:id", checkAdminAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await storage.deleteCategory(id);
+    res.json({ success: true, message: "Category deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting category:", error);
+    res.status(500).json({ error: "Failed to delete category" });
+  }
+});
+
+// Fabric type management endpoints
+router.get("/fabric-types", checkAdminAuth, async (req, res) => {
+  try {
+    const fabricTypes = await storage.getAllFabricTypes();
+    res.json(fabricTypes);
+  } catch (error) {
+    console.error("Error fetching fabric types:", error);
+    res.status(500).json({ error: "Failed to fetch fabric types" });
+  }
+});
+
+router.post("/fabric-types", checkAdminAuth, async (req, res) => {
+  try {
+    const { value, label } = req.body;
+    if (!value || !label) {
+      return res.status(400).json({ error: "Value and label are required" });
+    }
+
+    const fabricType = await storage.createFabricType({ value, label });
+    res.json({ success: true, fabricType });
+  } catch (error) {
+    console.error("Error creating fabric type:", error);
+    res.status(500).json({ error: "Failed to create fabric type" });
+  }
+});
+
+router.put("/fabric-types/:id", checkAdminAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { value, label } = req.body;
+    
+    const updatedFabricType = await storage.updateFabricType(id, { value, label });
+    if (!updatedFabricType) {
+      return res.status(404).json({ error: "Fabric type not found" });
+    }
+    
+    res.json({ success: true, fabricType: updatedFabricType });
+  } catch (error) {
+    console.error("Error updating fabric type:", error);
+    res.status(500).json({ error: "Failed to update fabric type" });
+  }
+});
+
+router.delete("/fabric-types/:id", checkAdminAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await storage.deleteFabricType(id);
+    res.json({ success: true, message: "Fabric type deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting fabric type:", error);
+    res.status(500).json({ error: "Failed to delete fabric type" });
+  }
+});
+
+// Fabric color management endpoints
+router.get("/fabric-colors", checkAdminAuth, async (req, res) => {
+  try {
+    const fabricColors = await storage.getAllFabricColors();
+    res.json(fabricColors);
+  } catch (error) {
+    console.error("Error fetching fabric colors:", error);
+    res.status(500).json({ error: "Failed to fetch fabric colors" });
+  }
+});
+
+router.post("/fabric-colors", checkAdminAuth, async (req, res) => {
+  try {
+    const { value, label } = req.body;
+    if (!value || !label) {
+      return res.status(400).json({ error: "Value and label are required" });
+    }
+
+    const fabricColor = await storage.createFabricColor({ value, label });
+    res.json({ success: true, fabricColor });
+  } catch (error) {
+    console.error("Error creating fabric color:", error);
+    res.status(500).json({ error: "Failed to create fabric color" });
+  }
+});
+
+router.put("/fabric-colors/:id", checkAdminAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { value, label } = req.body;
+    
+    const updatedFabricColor = await storage.updateFabricColor(id, { value, label });
+    if (!updatedFabricColor) {
+      return res.status(404).json({ error: "Fabric color not found" });
+    }
+    
+    res.json({ success: true, fabricColor: updatedFabricColor });
+  } catch (error) {
+    console.error("Error updating fabric color:", error);
+    res.status(500).json({ error: "Failed to update fabric color" });
+  }
+});
+
+router.delete("/fabric-colors/:id", checkAdminAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await storage.deleteFabricColor(id);
+    res.json({ success: true, message: "Fabric color deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting fabric color:", error);
+    res.status(500).json({ error: "Failed to delete fabric color" });
+  }
+});
+
+// Get available images for removal dropdown
+router.get("/available-images", checkAdminAuth, async (req, res) => {
+  try {
+    const products = await storage.getAllProducts();
+    const images = products.map(product => ({
+      name: product.name,
+      category: product.category,
+      imageUrl: product.imageUrl,
+      // Extract filename from URL
+      fileName: product.imageUrl.split('/').pop()?.split('.')[0] || product.name
+    }));
+    
+    res.json(images);
+  } catch (error) {
+    console.error("Error fetching available images:", error);
+    res.status(500).json({ error: "Failed to fetch available images" });
   }
 });
 

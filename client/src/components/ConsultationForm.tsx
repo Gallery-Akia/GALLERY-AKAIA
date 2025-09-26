@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,18 @@ interface ConsultationFormData {
   fabricColor: string;
 }
 
+interface FabricType {
+  id: string;
+  value: string;
+  label: string;
+}
+
+interface FabricColor {
+  id: string;
+  value: string;
+  label: string;
+}
+
 type FormStep = 'basic' | 'fabric' | 'details';
 
 export default function ConsultationForm() {
@@ -34,51 +46,29 @@ export default function ConsultationForm() {
 
   const { toast } = useToast();
 
-  const fabricTypes = [
-    { value: "cotton", label: "القطن" },
-    { value: "linen", label: "الكتان" },
-    { value: "silk", label: "الحرير" },
-    { value: "wool", label: "الصوف" },
-    { value: "polyester", label: "البوليستر" },
-    { value: "velvet", label: "المخمل" },
-    { value: "chiffon", label: "الشيفون" },
-    { value: "lace", label: "الدانتيل" },
-    { value: "crepe", label: "الكريب" },
-    { value: "satin", label: "الساتان" },
-    { value: "bamboo", label: "بامبو" },
-    { value: "hemp", label: "القنب" },
-    { value: "jute", label: "الجوت" },
-    { value: "rayon", label: "الرايون" },
-    { value: "jacquard", label: "الجاكار" },
-    { value: "organza", label: "الاورجانزا" },
-    { value: "jersey", label: "الجيرسي" },
-    { value: "felt", label: "الجوخ" },
-    { value: "fiber", label: "الفيبر" },
-    { value: "spandex", label: "السِبانداكس (ليكرا)" },
-  ];
+  // Fetch fabric types from public API (no auth required)
+  const { data: fabricTypes = [] } = useQuery<FabricType[]>({
+    queryKey: ["/api/fabric-types"],
+    queryFn: async () => {
+      const response = await fetch("/api/fabric-types");
+      if (!response.ok) {
+        throw new Error('Failed to fetch fabric types');
+      }
+      return response.json();
+    }
+  });
 
-  const fabricColors = [
-    { value: "white", label: "أبيض" },
-    { value: "black", label: "أسود" },
-    { value: "red", label: "أحمر" },
-    { value: "blue", label: "أزرق" },
-    { value: "green", label: "أخضر" },
-    { value: "yellow", label: "أصفر" },
-    { value: "brown", label: "بني" },
-    { value: "gray", label: "رمادي" },
-    { value: "pink", label: "وردي" },
-    { value: "purple", label: "بنفسجي" },
-    { value: "orange", label: "برتقالي" },
-    { value: "navy", label: "كحلي" },
-    { value: "beige", label: "بيج" },
-    { value: "cream", label: "كريمي" },
-    { value: "gold", label: "ذهبي" },
-    { value: "silver", label: "فضي" },
-    { value: "burgundy", label: "خمري" },
-    { value: "teal", label: "أزرق مخضر" },
-    { value: "ivory", label: "عاجي" },
-    { value: "charcoal", label: "فحمي" },
-  ];
+  // Fetch fabric colors from public API (no auth required)
+  const { data: fabricColors = [] } = useQuery<FabricColor[]>({
+    queryKey: ["/api/fabric-colors"],
+    queryFn: async () => {
+      const response = await fetch("/api/fabric-colors");
+      if (!response.ok) {
+        throw new Error('Failed to fetch fabric colors');
+      }
+      return response.json();
+    }
+  });
 
   const submitConsultation = useMutation({
     mutationFn: async (data: ConsultationFormData) => {

@@ -1,4 +1,11 @@
-import { type Product, type InsertProduct, type Consultation, type InsertConsultation, type CartItem, type InsertCartItem } from "@shared/schema";
+import { 
+  type Product, type InsertProduct, 
+  type Consultation, type InsertConsultation, 
+  type CartItem, type InsertCartItem,
+  type Category, type InsertCategory,
+  type FabricType, type InsertFabricType,
+  type FabricColor, type InsertFabricColor 
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 
 // Storage interface for Gallery Asia furniture store
@@ -8,6 +15,23 @@ export interface IStorage {
   getProductsByCategory(category: string): Promise<Product[]>;
   getAllProducts(): Promise<Product[]>;
   createProduct(product: InsertProduct): Promise<Product>;
+  
+  // Category methods
+  getAllCategories(): Promise<Category[]>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  deleteCategory(id: string): Promise<void>;
+  
+  // Fabric type methods
+  getAllFabricTypes(): Promise<FabricType[]>;
+  createFabricType(fabricType: InsertFabricType): Promise<FabricType>;
+  updateFabricType(id: string, fabricType: Partial<InsertFabricType>): Promise<FabricType | undefined>;
+  deleteFabricType(id: string): Promise<void>;
+  
+  // Fabric color methods
+  getAllFabricColors(): Promise<FabricColor[]>;
+  createFabricColor(fabricColor: InsertFabricColor): Promise<FabricColor>;
+  updateFabricColor(id: string, fabricColor: Partial<InsertFabricColor>): Promise<FabricColor | undefined>;
+  deleteFabricColor(id: string): Promise<void>;
   
   // Consultation methods
   getConsultation(id: string): Promise<Consultation | undefined>;
@@ -24,11 +48,93 @@ export class MemStorage implements IStorage {
   private products: Map<string, Product>;
   private consultations: Map<string, Consultation>;
   private cartItems: Map<string, CartItem>;
+  private categories: Map<string, Category>;
+  private fabricTypes: Map<string, FabricType>;
+  private fabricColors: Map<string, FabricColor>;
 
   constructor() {
     this.products = new Map();
     this.consultations = new Map();
     this.cartItems = new Map();
+    this.categories = new Map();
+    this.fabricTypes = new Map();
+    this.fabricColors = new Map();
+    
+    // Initialize with default data
+    this.initializeDefaultData();
+  }
+
+  private initializeDefaultData() {
+    // Initialize default categories
+    const defaultCategories = [
+      { name: "bedroom", displayName: "Bedroom" },
+      { name: "hallway", displayName: "Hallway" },
+      { name: "living-room", displayName: "Living Room" },
+      { name: "bathroom", displayName: "Bathroom" }
+    ];
+    
+    defaultCategories.forEach(cat => {
+      const id = randomUUID();
+      this.categories.set(id, { id, ...cat });
+    });
+
+    // Initialize default fabric types
+    const defaultFabricTypes = [
+      { value: "cotton", label: "القطن" },
+      { value: "linen", label: "الكتان" },
+      { value: "silk", label: "الحرير" },
+      { value: "wool", label: "الصوف" },
+      { value: "polyester", label: "البوليستر" },
+      { value: "velvet", label: "المخمل" },
+      { value: "chiffon", label: "الشيفون" },
+      { value: "lace", label: "الدانتيل" },
+      { value: "crepe", label: "الكريب" },
+      { value: "satin", label: "الساتان" },
+      { value: "bamboo", label: "بامبو" },
+      { value: "hemp", label: "القنب" },
+      { value: "jute", label: "الجوت" },
+      { value: "rayon", label: "الرايون" },
+      { value: "jacquard", label: "الجاكار" },
+      { value: "organza", label: "الاورجانزا" },
+      { value: "jersey", label: "الجيرسي" },
+      { value: "felt", label: "الجوخ" },
+      { value: "fiber", label: "الفيبر" },
+      { value: "spandex", label: "السِبانداكس (ليكرا)" }
+    ];
+    
+    defaultFabricTypes.forEach(fabric => {
+      const id = randomUUID();
+      this.fabricTypes.set(id, { id, ...fabric });
+    });
+
+    // Initialize default fabric colors
+    const defaultFabricColors = [
+      { value: "white", label: "أبيض" },
+      { value: "black", label: "أسود" },
+      { value: "red", label: "أحمر" },
+      { value: "blue", label: "أزرق" },
+      { value: "green", label: "أخضر" },
+      { value: "yellow", label: "أصفر" },
+      { value: "brown", label: "بني" },
+      { value: "gray", label: "رمادي" },
+      { value: "pink", label: "وردي" },
+      { value: "purple", label: "بنفسجي" },
+      { value: "orange", label: "برتقالي" },
+      { value: "navy", label: "كحلي" },
+      { value: "beige", label: "بيج" },
+      { value: "cream", label: "كريمي" },
+      { value: "gold", label: "ذهبي" },
+      { value: "silver", label: "فضي" },
+      { value: "burgundy", label: "خمري" },
+      { value: "teal", label: "أزرق مخضر" },
+      { value: "ivory", label: "عاجي" },
+      { value: "charcoal", label: "فحمي" }
+    ];
+    
+    defaultFabricColors.forEach(color => {
+      const id = randomUUID();
+      this.fabricColors.set(id, { id, ...color });
+    });
   }
 
   // Product methods
@@ -51,6 +157,72 @@ export class MemStorage implements IStorage {
     const product: Product = { ...insertProduct, id };
     this.products.set(id, product);
     return product;
+  }
+
+  // Category methods
+  async getAllCategories(): Promise<Category[]> {
+    return Array.from(this.categories.values());
+  }
+
+  async createCategory(insertCategory: InsertCategory): Promise<Category> {
+    const id = randomUUID();
+    const category: Category = { ...insertCategory, id };
+    this.categories.set(id, category);
+    return category;
+  }
+
+  async deleteCategory(id: string): Promise<void> {
+    this.categories.delete(id);
+  }
+
+  // Fabric type methods
+  async getAllFabricTypes(): Promise<FabricType[]> {
+    return Array.from(this.fabricTypes.values());
+  }
+
+  async createFabricType(insertFabricType: InsertFabricType): Promise<FabricType> {
+    const id = randomUUID();
+    const fabricType: FabricType = { ...insertFabricType, id };
+    this.fabricTypes.set(id, fabricType);
+    return fabricType;
+  }
+
+  async updateFabricType(id: string, updates: Partial<InsertFabricType>): Promise<FabricType | undefined> {
+    const existing = this.fabricTypes.get(id);
+    if (!existing) return undefined;
+    
+    const updated: FabricType = { ...existing, ...updates };
+    this.fabricTypes.set(id, updated);
+    return updated;
+  }
+
+  async deleteFabricType(id: string): Promise<void> {
+    this.fabricTypes.delete(id);
+  }
+
+  // Fabric color methods
+  async getAllFabricColors(): Promise<FabricColor[]> {
+    return Array.from(this.fabricColors.values());
+  }
+
+  async createFabricColor(insertFabricColor: InsertFabricColor): Promise<FabricColor> {
+    const id = randomUUID();
+    const fabricColor: FabricColor = { ...insertFabricColor, id };
+    this.fabricColors.set(id, fabricColor);
+    return fabricColor;
+  }
+
+  async updateFabricColor(id: string, updates: Partial<InsertFabricColor>): Promise<FabricColor | undefined> {
+    const existing = this.fabricColors.get(id);
+    if (!existing) return undefined;
+    
+    const updated: FabricColor = { ...existing, ...updates };
+    this.fabricColors.set(id, updated);
+    return updated;
+  }
+
+  async deleteFabricColor(id: string): Promise<void> {
+    this.fabricColors.delete(id);
   }
 
   // Consultation methods
