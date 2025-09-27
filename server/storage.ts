@@ -4,9 +4,12 @@ import {
   type CartItem, type InsertCartItem,
   type Category, type InsertCategory,
   type FabricType, type InsertFabricType,
-  type FabricColor, type InsertFabricColor 
+  type FabricColor, type InsertFabricColor,
+  products, consultations, cartItems, categories, fabricTypes, fabricColors
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, and } from "drizzle-orm";
 
 // Storage interface for Gallery Asia furniture store
 export interface IStorage {
@@ -273,4 +276,198 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database storage implementation
+export class DatabaseStorage implements IStorage {
+  constructor() {
+    // Initialize database with default data if empty
+    this.initializeDefaultData();
+  }
+
+  private async initializeDefaultData() {
+    try {
+      // Check if categories already exist
+      const existingCategories = await db.select().from(categories);
+      if (existingCategories.length === 0) {
+        const defaultCategories = [
+          { name: "bedroom", displayName: "Bedroom" },
+          { name: "hallway", displayName: "Hallway" },
+          { name: "living-room", displayName: "Living Room" },
+          { name: "bathroom", displayName: "Bathroom" }
+        ];
+        
+        await db.insert(categories).values(defaultCategories);
+        console.log("Initialized default categories");
+      }
+
+      // Check if fabric types already exist
+      const existingFabricTypes = await db.select().from(fabricTypes);
+      if (existingFabricTypes.length === 0) {
+        const defaultFabricTypes = [
+          { value: "cotton", label: "القطن" },
+          { value: "linen", label: "الكتان" },
+          { value: "silk", label: "الحرير" },
+          { value: "wool", label: "الصوف" },
+          { value: "polyester", label: "البوليستر" },
+          { value: "velvet", label: "المخمل" },
+          { value: "chiffon", label: "الشيفون" },
+          { value: "lace", label: "الدانتيل" },
+          { value: "crepe", label: "الكريب" },
+          { value: "satin", label: "الساتان" },
+          { value: "bamboo", label: "بامبو" },
+          { value: "hemp", label: "القنب" },
+          { value: "jute", label: "الجوت" },
+          { value: "rayon", label: "الرايون" },
+          { value: "jacquard", label: "الجاكار" },
+          { value: "organza", label: "الاورجانزا" },
+          { value: "jersey", label: "الجيرسي" },
+          { value: "felt", label: "الجوخ" },
+          { value: "fiber", label: "الفيبر" },
+          { value: "spandex", label: "السِبانداكس (ليكرا)" }
+        ];
+        
+        await db.insert(fabricTypes).values(defaultFabricTypes);
+        console.log("Initialized default fabric types");
+      }
+
+      // Check if fabric colors already exist
+      const existingFabricColors = await db.select().from(fabricColors);
+      if (existingFabricColors.length === 0) {
+        const defaultFabricColors = [
+          { value: "white", label: "أبيض" },
+          { value: "black", label: "أسود" },
+          { value: "red", label: "أحمر" },
+          { value: "blue", label: "أزرق" },
+          { value: "green", label: "أخضر" },
+          { value: "yellow", label: "أصفر" },
+          { value: "brown", label: "بني" },
+          { value: "gray", label: "رمادي" },
+          { value: "pink", label: "وردي" },
+          { value: "purple", label: "بنفسجي" },
+          { value: "orange", label: "برتقالي" },
+          { value: "navy", label: "كحلي" },
+          { value: "beige", label: "بيج" },
+          { value: "cream", label: "كريمي" },
+          { value: "gold", label: "ذهبي" },
+          { value: "silver", label: "فضي" },
+          { value: "burgundy", label: "خمري" },
+          { value: "teal", label: "أزرق مخضر" },
+          { value: "ivory", label: "عاجي" },
+          { value: "charcoal", label: "فحمي" }
+        ];
+        
+        await db.insert(fabricColors).values(defaultFabricColors);
+        console.log("Initialized default fabric colors");
+      }
+    } catch (error) {
+      console.error("Error initializing default data:", error);
+    }
+  }
+
+  // Product methods
+  async getProduct(id: string): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product || undefined;
+  }
+
+  async getProductsByCategory(category: string): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.category, category));
+  }
+
+  async getAllProducts(): Promise<Product[]> {
+    return await db.select().from(products);
+  }
+
+  async createProduct(insertProduct: InsertProduct): Promise<Product> {
+    const [product] = await db.insert(products).values(insertProduct).returning();
+    return product;
+  }
+
+  // Category methods
+  async getAllCategories(): Promise<Category[]> {
+    return await db.select().from(categories);
+  }
+
+  async createCategory(insertCategory: InsertCategory): Promise<Category> {
+    const [category] = await db.insert(categories).values(insertCategory).returning();
+    return category;
+  }
+
+  async deleteCategory(id: string): Promise<void> {
+    await db.delete(categories).where(eq(categories.id, id));
+  }
+
+  // Fabric type methods
+  async getAllFabricTypes(): Promise<FabricType[]> {
+    return await db.select().from(fabricTypes);
+  }
+
+  async createFabricType(insertFabricType: InsertFabricType): Promise<FabricType> {
+    const [fabricType] = await db.insert(fabricTypes).values(insertFabricType).returning();
+    return fabricType;
+  }
+
+  async updateFabricType(id: string, updates: Partial<InsertFabricType>): Promise<FabricType | undefined> {
+    const [fabricType] = await db.update(fabricTypes)
+      .set(updates)
+      .where(eq(fabricTypes.id, id))
+      .returning();
+    return fabricType || undefined;
+  }
+
+  async deleteFabricType(id: string): Promise<void> {
+    await db.delete(fabricTypes).where(eq(fabricTypes.id, id));
+  }
+
+  // Fabric color methods
+  async getAllFabricColors(): Promise<FabricColor[]> {
+    return await db.select().from(fabricColors);
+  }
+
+  async createFabricColor(insertFabricColor: InsertFabricColor): Promise<FabricColor> {
+    const [fabricColor] = await db.insert(fabricColors).values(insertFabricColor).returning();
+    return fabricColor;
+  }
+
+  async updateFabricColor(id: string, updates: Partial<InsertFabricColor>): Promise<FabricColor | undefined> {
+    const [fabricColor] = await db.update(fabricColors)
+      .set(updates)
+      .where(eq(fabricColors.id, id))
+      .returning();
+    return fabricColor || undefined;
+  }
+
+  async deleteFabricColor(id: string): Promise<void> {
+    await db.delete(fabricColors).where(eq(fabricColors.id, id));
+  }
+
+  // Consultation methods
+  async getConsultation(id: string): Promise<Consultation | undefined> {
+    const [consultation] = await db.select().from(consultations).where(eq(consultations.id, id));
+    return consultation || undefined;
+  }
+
+  async createConsultation(insertConsultation: InsertConsultation): Promise<Consultation> {
+    const [consultation] = await db.insert(consultations).values(insertConsultation).returning();
+    return consultation;
+  }
+
+  // Cart methods
+  async getCartItems(sessionId: string): Promise<CartItem[]> {
+    return await db.select().from(cartItems).where(eq(cartItems.sessionId, sessionId));
+  }
+
+  async addCartItem(insertCartItem: InsertCartItem): Promise<CartItem> {
+    const [cartItem] = await db.insert(cartItems).values(insertCartItem).returning();
+    return cartItem;
+  }
+
+  async removeCartItem(id: string): Promise<void> {
+    await db.delete(cartItems).where(eq(cartItems.id, id));
+  }
+
+  async clearCart(sessionId: string): Promise<void> {
+    await db.delete(cartItems).where(eq(cartItems.sessionId, sessionId));
+  }
+}
+
+export const storage = new DatabaseStorage();
