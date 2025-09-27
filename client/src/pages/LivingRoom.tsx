@@ -33,7 +33,7 @@ export default function LivingRoom() {
       description="Transform your living space into a comfortable and stylish gathering place with our premium furniture collection"
       products={products}
       heroImage={livingRoomImage}
-      loading={loading}
+      isLoading={loading}
     />
   );
 }

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { Trash2, Upload, Play, Clock, Plus, Pencil, Settings } from "lucide-react";
 
 interface AdminPanelProps {
@@ -46,6 +47,7 @@ interface AvailableImage {
 
 export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // Categories state
   const [categories, setCategories] = useState<Category[]>([]);
@@ -121,6 +123,12 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         description: "Image removed successfully",
       });
 
+      // Refresh the available images list after successful deletion
+      await fetchAvailableImages();
+      
+      // Invalidate product cache to ensure deleted images disappear from the website
+      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+      
       setRemoveCategory("");
       setRemoveImageName("");
     } catch (error) {
