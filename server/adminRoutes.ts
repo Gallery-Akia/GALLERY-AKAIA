@@ -50,6 +50,45 @@ let autoSyncState = {
   lastSyncStatus: ""
 };
 
+// Check if ImageKit configuration is available
+const isImageKitConfigured = () => {
+  const config = getImageKitConfig();
+  return !!(config.privateKey && config.publicKey && config.urlEndpoint);
+};
+
+// Initialize auto-sync on server start
+const initializeAutoSync = async () => {
+  console.log("Initializing auto-sync system...");
+  
+  // Check if ImageKit is configured
+  if (!isImageKitConfigured()) {
+    console.log("ImageKit not configured - auto-sync will start when configuration is available");
+    autoSyncState.lastSyncStatus = "Waiting for ImageKit configuration";
+    return;
+  }
+  
+  try {
+    autoSyncState.isActive = true;
+    autoSyncState.lastSyncStatus = "Auto-sync activated on startup";
+    
+    // Perform initial sync
+    await syncImagesFromImageKit();
+    
+    console.log("Auto-sync system activated on startup");
+  } catch (error) {
+    console.error("Failed to initialize auto-sync:", error);
+    autoSyncState.lastSyncStatus = `Failed to start auto-sync: ${error instanceof Error ? error.message : 'Unknown error'}`;
+  }
+  
+  // Always schedule next sync if active, even if initial sync failed
+  if (autoSyncState.isActive) {
+    scheduleNextSync();
+  }
+};
+
+// Call initialization (will be executed when this module is loaded)
+setTimeout(initializeAutoSync, 2000); // Small delay to ensure server is ready
+
 // Parse filename to extract product data
 const parseFilename = async (filename: string) => {
   // Remove file extension
@@ -224,16 +263,19 @@ router.delete("/remove-image", checkAdminAuth, async (req, res) => {
       return res.status(400).json({ error: "Category and image name are required" });
     }
 
-    console.log(`Admin: Removing image ${imageName} from category ${category}`);
+    // Sanitize the image name server-side to remove query parameters and file extensions
+    const sanitizedImageName = imageName
+      .split('?')[0]  // Remove query parameters
+      .split('.')[0]; // Remove file extension
 
-    // First, try to find the file in ImageKit
+    console.log(`Admin: Removing image "${sanitizedImageName}" (original: "${imageName}") from category ${category}`);
+
+    // Single robust search strategy using exact name match
     const searchResponse = await makeImageKitRequest(
-      "https://api.imagekit.io/v1/files?searchQuery=name=" + encodeURIComponent(imageName),
-      {
-        method: "GET",
-      }
+      "https://api.imagekit.io/v1/files?searchQuery=name=" + encodeURIComponent(sanitizedImageName),
+      { method: "GET" }
     );
-
+    
     if (!searchResponse.ok) {
       throw new Error("Failed to search for image in ImageKit");
     }
@@ -241,10 +283,19 @@ router.delete("/remove-image", checkAdminAuth, async (req, res) => {
     const searchResults = await searchResponse.json();
     
     if (searchResults.length === 0) {
-      return res.status(404).json({ error: "Image not found" });
+      console.log(`No files found matching "${sanitizedImageName}" in category "${category}"`);
+      return res.status(404).json({ 
+        error: "Image not found",
+        details: `No files found matching "${sanitizedImageName}" in ImageKit`
+      });
     }
 
+    console.log(`Found ${searchResults.length} file(s) matching "${sanitizedImageName}"`);
+
     // Delete each matching file
+    let deletedCount = 0;
+    const errors: string[] = [];
+    
     for (const file of searchResults) {
       const deleteResponse = await makeImageKitRequest(
         `https://api.imagekit.io/v1/files/${file.fileId}`,
@@ -253,16 +304,27 @@ router.delete("/remove-image", checkAdminAuth, async (req, res) => {
         }
       );
 
-      if (!deleteResponse.ok) {
-        console.error(`Failed to delete file ${file.fileId}`);
+      if (deleteResponse.ok) {
+        deletedCount++;
+        console.log(`Successfully deleted file: ${file.name} (ID: ${file.fileId})`);
+      } else {
+        const errorMsg = `Failed to delete file ${file.fileId}: ${file.name}`;
+        console.error(errorMsg);
+        errors.push(errorMsg);
       }
     }
 
-    res.json({ 
-      success: true, 
-      message: `Removed ${searchResults.length} file(s) matching "${imageName}"`,
-      deletedCount: searchResults.length 
-    });
+    const response: any = { 
+      success: deletedCount > 0, 
+      message: `Removed ${deletedCount} file(s) matching "${sanitizedImageName}"`,
+      deletedCount: deletedCount 
+    };
+    
+    if (errors.length > 0) {
+      response.warnings = errors;
+    }
+    
+    res.json(response);
 
   } catch (error) {
     console.error("Error removing image:", error);
@@ -378,6 +440,102 @@ router.post("/activate-sync", checkAdminAuth, async (req, res) => {
     autoSyncState.isActive = false;
     res.status(500).json({ 
       error: "Failed to activate sync", 
+      details: error instanceof Error ? error.message : "Unknown error" 
+    });
+  }
+});
+
+// Reset auto-sync endpoint
+router.post("/reset-sync", checkAdminAuth, async (req, res) => {
+  try {
+    console.log("Resetting auto-sync system...");
+    
+    // Check if ImageKit is configured
+    if (!isImageKitConfigured()) {
+      return res.status(503).json({ 
+        error: "ImageKit not configured", 
+        details: "Cannot reset sync without ImageKit configuration" 
+      });
+    }
+    
+    // Stop current timer
+    if (autoSyncState.syncTimer) {
+      clearTimeout(autoSyncState.syncTimer);
+      autoSyncState.syncTimer = null;
+    }
+    
+    // Perform immediate sync
+    autoSyncState.lastSyncStatus = "Resetting auto-sync...";
+    let syncResult;
+    let syncSuccess = false;
+    
+    try {
+      syncResult = await syncImagesFromImageKit();
+      syncSuccess = true;
+    } catch (syncError) {
+      console.error("Sync failed during reset:", syncError);
+      autoSyncState.lastSyncStatus = `Reset sync failed: ${syncError instanceof Error ? syncError.message : 'Unknown error'}`;
+      syncResult = { success: false, error: syncError instanceof Error ? syncError.message : 'Unknown error' };
+    }
+    
+    // Always restart the sync timer if auto-sync was active, even if sync failed
+    if (autoSyncState.isActive) {
+      scheduleNextSync();
+      console.log("Auto-sync timer restarted after reset");
+    }
+    
+    const message = syncSuccess ? "Auto-sync reset successfully" : "Auto-sync reset with sync errors (timer restarted)";
+    console.log(message);
+    
+    res.json({
+      success: true,
+      message: message,
+      isActive: autoSyncState.isActive,
+      syncResult: syncResult,
+      syncSuccess: syncSuccess,
+      nextSyncTime: autoSyncState.nextSyncTime?.toISOString() || null
+    });
+    
+  } catch (error) {
+    console.error("Error resetting sync:", error);
+    // Make sure timer is restarted even if there was an error
+    if (autoSyncState.isActive && !autoSyncState.syncTimer) {
+      scheduleNextSync();
+    }
+    res.status(500).json({ 
+      error: "Failed to reset sync", 
+      details: error instanceof Error ? error.message : "Unknown error" 
+    });
+  }
+});
+
+// Stop auto-sync endpoint
+router.post("/stop-sync", checkAdminAuth, async (req, res) => {
+  try {
+    console.log("Stopping auto-sync system...");
+    
+    autoSyncState.isActive = false;
+    
+    if (autoSyncState.syncTimer) {
+      clearTimeout(autoSyncState.syncTimer);
+      autoSyncState.syncTimer = null;
+    }
+    
+    autoSyncState.lastSyncStatus = "Auto-sync stopped";
+    autoSyncState.nextSyncTime = null;
+    
+    console.log("Auto-sync system stopped");
+    
+    res.json({
+      success: true,
+      message: "Auto-sync stopped successfully",
+      isActive: false
+    });
+    
+  } catch (error) {
+    console.error("Error stopping sync:", error);
+    res.status(500).json({ 
+      error: "Failed to stop sync", 
       details: error instanceof Error ? error.message : "Unknown error" 
     });
   }
@@ -532,13 +690,18 @@ router.delete("/fabric-colors/:id", checkAdminAuth, async (req, res) => {
 router.get("/available-images", checkAdminAuth, async (req, res) => {
   try {
     const products = await storage.getAllProducts();
-    const images = products.map(product => ({
-      name: product.name,
-      category: product.category,
-      imageUrl: product.imageUrl,
-      // Extract filename from URL
-      fileName: product.imageUrl.split('/').pop()?.split('.')[0] || product.name
-    }));
+    const images = products.map(product => {
+      // Extract filename from URL, removing query parameters first
+      const urlWithoutQuery = product.imageUrl.split('?')[0];
+      const fileName = urlWithoutQuery.split('/').pop()?.split('.')[0] || product.name;
+      
+      return {
+        name: product.name,
+        category: product.category,
+        imageUrl: product.imageUrl,
+        fileName: fileName
+      };
+    });
     
     res.json(images);
   } catch (error) {
