@@ -3,44 +3,50 @@ import CategoryCard from "@/components/CategoryCard";
 import { Button } from "@/components/ui/button";
 import { MessageCircle, Star, Shield, Truck } from "lucide-react";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { Category } from "@shared/schema";
 
-// Import category images
+// Import category images as fallbacks
 import bedroomImage from "@assets/generated_images/Luxury_bedroom_furniture_set_0e220724.png";
 import hallwayImage from "@assets/generated_images/Elegant_hallway_furniture_display_c912b352.png"; 
 import livingRoomImage from "@assets/generated_images/Luxury_living_room_furniture_86b93048.png";
 import bathroomImage from "@assets/generated_images/Luxury_bathroom_furniture_set_36db110f.png";
 
 export default function Home() {
-  const categories = [
-    {
-      title: "Bedroom",
-      description: "Create your perfect sanctuary with our luxury bedroom furniture collection",
-      imageUrl: bedroomImage,
-      href: "/bedroom",
-      testId: "card-bedroom-category"
-    },
-    {
-      title: "Hallway",
-      description: "Make a stunning first impression with elegant hallway furniture and decor",
-      imageUrl: hallwayImage,
-      href: "/hallway",
-      testId: "card-hallway-category"
-    },
-    {
-      title: "Living Room",
-      description: "Transform your living space into a comfortable and stylish gathering place",
-      imageUrl: livingRoomImage,
-      href: "/living-room",
-      testId: "card-living-room-category"
-    },
-    {
-      title: "Bathroom",
-      description: "Design a spa-like retreat with our premium bathroom furniture and fixtures",
-      imageUrl: bathroomImage,
-      href: "/bathroom",
-      testId: "card-bathroom-category"
-    }
-  ];
+  // Fetch categories dynamically from the backend
+  const { data: backendCategories, isLoading: categoriesLoading } = useQuery<Category[]>({
+    queryKey: ['/api/categories'],
+    staleTime: 5 * 60 * 1000, // 5 minutes - categories don't change often
+  });
+  
+  // Map backend categories to frontend format with images and descriptions
+  const getCategoryImage = (categoryName: string) => {
+    const imageMap: Record<string, string> = {
+      'bedroom': bedroomImage,
+      'hallway': hallwayImage,
+      'living-room': livingRoomImage,
+      'bathroom': bathroomImage,
+    };
+    return imageMap[categoryName] || bedroomImage; // fallback to bedroom image
+  };
+  
+  const getCategoryDescription = (categoryName: string) => {
+    const descriptionMap: Record<string, string> = {
+      'bedroom': 'Create your perfect sanctuary with our luxury bedroom furniture collection',
+      'hallway': 'Make a stunning first impression with elegant hallway furniture and decor',
+      'living-room': 'Transform your living space into a comfortable and stylish gathering place',
+      'bathroom': 'Design a spa-like retreat with our premium bathroom furniture and fixtures',
+    };
+    return descriptionMap[categoryName] || `Discover our premium ${categoryName} furniture collection`;
+  };
+  
+  const categories = backendCategories?.map(category => ({
+    title: category.displayName,
+    description: getCategoryDescription(category.name),
+    imageUrl: getCategoryImage(category.name),
+    href: `/${category.name}`,
+    testId: `card-${category.name}-category`
+  })) || [];
 
   const features = [
     {
@@ -83,18 +89,27 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {categories.map((category) => (
-              <CategoryCard
-                key={category.title}
-                title={category.title}
-                description={category.description}
-                imageUrl={category.imageUrl}
-                href={category.href}
-                testId={category.testId}
-              />
-            ))}
-          </div>
+          {categoriesLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Loading skeletons */}
+              {[...Array(4)].map((_, index) => (
+                <div key={index} className="h-64 bg-muted rounded-lg animate-pulse" data-testid="category-skeleton" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {categories.map((category) => (
+                <CategoryCard
+                  key={category.title}
+                  title={category.title}
+                  description={category.description}
+                  imageUrl={category.imageUrl}
+                  href={category.href}
+                  testId={category.testId}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
