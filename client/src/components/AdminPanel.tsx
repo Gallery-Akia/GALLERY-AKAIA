@@ -362,6 +362,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       setNewFabricValue("");
       setNewFabricLabel("");
       
+      // Invalidate fabric types cache to ensure new fabric type appears on the website
+      queryClient.invalidateQueries({ queryKey: ['/api/fabric-types'] });
+      
     } catch (error) {
       console.error("Error creating fabric type:", error);
       toast({
@@ -397,6 +400,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       fetchFabricTypes();
       setEditingFabric(null);
       
+      // Invalidate fabric types cache to ensure updated fabric type appears on the website
+      queryClient.invalidateQueries({ queryKey: ['/api/fabric-types'] });
+      
     } catch (error) {
       console.error("Error updating fabric type:", error);
       toast({
@@ -426,6 +432,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       });
 
       fetchFabricTypes();
+      
+      // Invalidate fabric types cache to ensure deleted fabric type disappears from the website
+      queryClient.invalidateQueries({ queryKey: ['/api/fabric-types'] });
     } catch (error) {
       console.error("Error deleting fabric type:", error);
       toast({
@@ -474,6 +483,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       setNewColorValue("");
       setNewColorLabel("");
       
+      // Invalidate fabric colors cache to ensure new fabric color appears on the website
+      queryClient.invalidateQueries({ queryKey: ['/api/fabric-colors'] });
+      
     } catch (error) {
       console.error("Error creating fabric color:", error);
       toast({
@@ -509,6 +521,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       fetchFabricColors();
       setEditingColor(null);
       
+      // Invalidate fabric colors cache to ensure updated fabric color appears on the website
+      queryClient.invalidateQueries({ queryKey: ['/api/fabric-colors'] });
+      
     } catch (error) {
       console.error("Error updating fabric color:", error);
       toast({
@@ -538,6 +553,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       });
 
       fetchFabricColors();
+      
+      // Invalidate fabric colors cache to ensure deleted fabric color disappears from the website
+      queryClient.invalidateQueries({ queryKey: ['/api/fabric-colors'] });
     } catch (error) {
       console.error("Error deleting fabric color:", error);
       toast({
