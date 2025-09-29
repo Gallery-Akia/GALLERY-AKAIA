@@ -9,10 +9,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import AdminButton from "@/components/AdminButton";
 import Home from "@/pages/Home";
-import Bedroom from "@/pages/Bedroom";
-import Hallway from "@/pages/Hallway";
-import LivingRoom from "@/pages/LivingRoom";
-import Bathroom from "@/pages/Bathroom";
+import CategoryRoute from "@/pages/CategoryRoute";
 import Consultation from "@/pages/Consultation";
 import Cart from "@/pages/Cart";
 import NotFound from "@/pages/not-found";
@@ -33,12 +30,9 @@ function Router() {
       <ScrollToTop />
       <Switch>
         <Route path="/" component={Home} />
-        <Route path="/bedroom" component={Bedroom} />
-        <Route path="/hallway" component={Hallway} />
-        <Route path="/living-room" component={LivingRoom} />
-        <Route path="/bathroom" component={Bathroom} />
         <Route path="/consultation" component={Consultation} />
         <Route path="/cart" component={Cart} />
+        <Route path="/:categorySlug" component={CategoryRoute} />
         <Route component={NotFound} />
       </Switch>
     </>

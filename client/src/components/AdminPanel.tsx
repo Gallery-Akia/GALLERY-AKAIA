@@ -127,7 +127,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       await fetchAvailableImages();
       
       // Invalidate product cache to ensure deleted images disappear from the website
-      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/products'], exact: false });
       
       setRemoveCategory("");
       setRemoveImageName("");
@@ -275,6 +275,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       setNewCategoryName("");
       setNewCategoryDisplayName("");
       
+      // Invalidate categories cache to ensure new category appears on the website
+      queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
+      
     } catch (error) {
       console.error("Error creating category:", error);
       toast({
@@ -306,6 +309,11 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       });
 
       fetchCategories();
+      
+      // Invalidate categories cache to ensure deleted category disappears from the website
+      queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
+      // Also invalidate products cache since products in deleted category should disappear
+      queryClient.invalidateQueries({ queryKey: ['/api/products'], exact: false });
     } catch (error) {
       console.error("Error deleting category:", error);
       toast({
