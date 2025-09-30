@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2, Upload, Play, Clock, Plus, Pencil, Settings } from "lucide-react";
+import { Trash2, Upload, Play, Clock, Plus, Pencil, Settings, RefreshCw } from "lucide-react";
 
 interface AdminPanelProps {
   open: boolean;
@@ -88,6 +88,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const [isSyncActive, setIsSyncActive] = useState(false);
   const [syncStatus, setSyncStatus] = useState("");
   const [isActivating, setIsActivating] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [nextSyncTime, setNextSyncTime] = useState<string>("");
 
   const handleRemoveImage = async () => {
@@ -880,11 +881,33 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
               )}
 
               {isSyncActive && (
-                <div className="text-center py-4">
-                  <p className="text-green-600 font-medium">
-                    Auto-sync is running! The system will automatically sync images every 1-5 minutes.
-                  </p>
-                </div>
+                <>
+                  <div className="text-center py-4">
+                    <p className="text-green-600 font-medium">
+                      Auto-sync is running! The system will automatically sync images every 1-5 minutes.
+                    </p>
+                  </div>
+                  
+                  <Button
+                    onClick={handleManualSync}
+                    disabled={isSyncing}
+                    variant="outline"
+                    className="w-full"
+                    data-testid="button-manual-sync"
+                  >
+                    {isSyncing ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mr-2" />
+                        Syncing...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Sync Now (Remove Deleted Images)
+                      </>
+                    )}
+                  </Button>
+                </>
               )}
             </div>
           </TabsContent>

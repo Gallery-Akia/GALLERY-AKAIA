@@ -18,6 +18,7 @@ export interface IStorage {
   getProductsByCategory(category: string): Promise<Product[]>;
   getAllProducts(): Promise<Product[]>;
   createProduct(product: InsertProduct): Promise<Product>;
+  deleteProduct(id: string): Promise<void>;
   
   // Category methods
   getAllCategories(): Promise<Category[]>;
@@ -160,6 +161,10 @@ export class MemStorage implements IStorage {
     const product: Product = { ...insertProduct, id };
     this.products.set(id, product);
     return product;
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    this.products.delete(id);
   }
 
   // Category methods
@@ -380,6 +385,10 @@ export class DatabaseStorage implements IStorage {
   async createProduct(insertProduct: InsertProduct): Promise<Product> {
     const [product] = await db.insert(products).values(insertProduct).returning();
     return product;
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
   }
 
   // Category methods

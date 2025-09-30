@@ -161,6 +161,22 @@ const syncImagesFromImageKit = async () => {
     
     console.log(`Found ${allFiles.length} files in ImageKit`);
     
+    // Get all current products from database
+    const existingProducts = await storage.getAllProducts();
+    
+    // Create a set of all ImageKit URLs for fast lookup
+    const imagekitUrls = new Set(allFiles.map(file => file.url));
+    
+    // Find and delete products whose images no longer exist in ImageKit
+    let deletedCount = 0;
+    for (const product of existingProducts) {
+      if (!imagekitUrls.has(product.imageUrl)) {
+        await storage.deleteProduct(product.id);
+        deletedCount++;
+        console.log(`Deleted product: ${product.name} (image no longer in ImageKit)`);
+      }
+    }
+    
     let syncedCount = 0;
     let skippedCount = 0;
     
@@ -173,7 +189,6 @@ const syncImagesFromImageKit = async () => {
       }
       
       // Check if product already exists by imageUrl
-      const existingProducts = await storage.getAllProducts();
       const exists = existingProducts.some((p: any) => p.imageUrl === file.url);
       
       if (!exists) {
@@ -193,11 +208,11 @@ const syncImagesFromImageKit = async () => {
       }
     }
     
-    const statusMessage = `Sync completed: ${syncedCount} new products created, ${skippedCount} skipped`;
+    const statusMessage = `Sync completed: ${syncedCount} new products created, ${deletedCount} deleted, ${skippedCount} skipped`;
     autoSyncState.lastSyncStatus = statusMessage;
     console.log(statusMessage);
     
-    return { success: true, syncedCount, skippedCount, message: statusMessage };
+    return { success: true, syncedCount, deletedCount, skippedCount, message: statusMessage };
     
   } catch (error) {
     const errorMessage = `Sync failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
@@ -292,9 +307,10 @@ router.delete("/remove-image", checkAdminAuth, async (req, res) => {
 
     console.log(`Found ${searchResults.length} file(s) matching "${sanitizedImageName}"`);
 
-    // Delete each matching file
+    // Delete each matching file from ImageKit and track their URLs
     let deletedCount = 0;
     const errors: string[] = [];
+    const deletedUrls: string[] = [];
     
     for (const file of searchResults) {
       const deleteResponse = await makeImageKitRequest(
@@ -306,6 +322,7 @@ router.delete("/remove-image", checkAdminAuth, async (req, res) => {
 
       if (deleteResponse.ok) {
         deletedCount++;
+        deletedUrls.push(file.url);
         console.log(`Successfully deleted file: ${file.name} (ID: ${file.fileId})`);
       } else {
         const errorMsg = `Failed to delete file ${file.fileId}: ${file.name}`;
@@ -314,10 +331,24 @@ router.delete("/remove-image", checkAdminAuth, async (req, res) => {
       }
     }
 
+    // Delete products from database that use the deleted ImageKit URLs
+    let deletedProductsCount = 0;
+    if (deletedUrls.length > 0) {
+      const allProducts = await storage.getAllProducts();
+      for (const product of allProducts) {
+        if (deletedUrls.includes(product.imageUrl)) {
+          await storage.deleteProduct(product.id);
+          deletedProductsCount++;
+          console.log(`Deleted product from database: ${product.name} (image URL: ${product.imageUrl})`);
+        }
+      }
+    }
+
     const response: any = { 
       success: deletedCount > 0, 
-      message: `Removed ${deletedCount} file(s) matching "${sanitizedImageName}"`,
-      deletedCount: deletedCount 
+      message: `Removed ${deletedCount} file(s) from ImageKit and ${deletedProductsCount} product(s) from database`,
+      deletedCount: deletedCount,
+      deletedProductsCount: deletedProductsCount
     };
     
     if (errors.length > 0) {
@@ -536,6 +567,28 @@ router.post("/stop-sync", checkAdminAuth, async (req, res) => {
     console.error("Error stopping sync:", error);
     res.status(500).json({ 
       error: "Failed to stop sync", 
+      details: error instanceof Error ? error.message : "Unknown error" 
+    });
+  }
+});
+
+// Manual sync endpoint - triggers immediate sync
+router.post("/manual-sync", checkAdminAuth, async (req, res) => {
+  try {
+    console.log("Manual sync triggered...");
+    
+    const result = await syncImagesFromImageKit();
+    
+    res.json({
+      success: true,
+      message: "Manual sync completed successfully",
+      result: result
+    });
+    
+  } catch (error) {
+    console.error("Error during manual sync:", error);
+    res.status(500).json({ 
+      error: "Failed to complete manual sync", 
       details: error instanceof Error ? error.message : "Unknown error" 
     });
   }
