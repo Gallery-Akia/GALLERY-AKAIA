@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,18 @@ interface ProductCardProps {
   testId?: string;
 }
 
+interface FabricType {
+  id: string;
+  value: string;
+  label: string;
+}
+
+interface FabricColor {
+  id: string;
+  value: string;
+  label: string;
+}
+
 export default function ProductCard({
   id,
   name,
@@ -33,52 +46,15 @@ export default function ProductCard({
   const [selectedFabricColor, setSelectedFabricColor] = useState("");
   const { items, addItem, removeItem } = useCart();
 
-  // Fabric options (same as in ConsultationForm)
-  const fabricTypes = [
-    { value: "cotton", label: "القطن" },
-    { value: "linen", label: "الكتان" },
-    { value: "silk", label: "الحرير" },
-    { value: "wool", label: "الصوف" },
-    { value: "polyester", label: "البوليستر" },
-    { value: "velvet", label: "المخمل" },
-    { value: "chiffon", label: "الشيفون" },
-    { value: "lace", label: "الدانتيل" },
-    { value: "crepe", label: "الكريب" },
-    { value: "satin", label: "الساتان" },
-    { value: "bamboo", label: "بامبو" },
-    { value: "hemp", label: "القنب" },
-    { value: "jute", label: "الجوت" },
-    { value: "rayon", label: "الرايون" },
-    { value: "jacquard", label: "الجاكار" },
-    { value: "organza", label: "الاورجانزا" },
-    { value: "jersey", label: "الجيرسي" },
-    { value: "felt", label: "الجوخ" },
-    { value: "fiber", label: "الفيبر" },
-    { value: "spandex", label: "السِبانداكس (ليكرا)" },
-  ];
+  // Fetch fabric types from API
+  const { data: fabricTypes = [] } = useQuery<FabricType[]>({
+    queryKey: ['/api/fabric-types'],
+  });
 
-  const fabricColors = [
-    { value: "white", label: "أبيض" },
-    { value: "black", label: "أسود" },
-    { value: "red", label: "أحمر" },
-    { value: "blue", label: "أزرق" },
-    { value: "green", label: "أخضر" },
-    { value: "yellow", label: "أصفر" },
-    { value: "brown", label: "بني" },
-    { value: "gray", label: "رمادي" },
-    { value: "pink", label: "وردي" },
-    { value: "purple", label: "بنفسجي" },
-    { value: "orange", label: "برتقالي" },
-    { value: "navy", label: "كحلي" },
-    { value: "beige", label: "بيج" },
-    { value: "cream", label: "كريمي" },
-    { value: "gold", label: "ذهبي" },
-    { value: "silver", label: "فضي" },
-    { value: "burgundy", label: "خمري" },
-    { value: "teal", label: "أزرق مخضر" },
-    { value: "ivory", label: "عاجي" },
-    { value: "charcoal", label: "فحمي" },
-  ];
+  // Fetch fabric colors from API
+  const { data: fabricColors = [] } = useQuery<FabricColor[]>({
+    queryKey: ['/api/fabric-colors'],
+  });
 
   const isInCart = items.some(item => item.id === id);
 
