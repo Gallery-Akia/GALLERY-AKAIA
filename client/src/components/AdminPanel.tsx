@@ -605,6 +605,45 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     }
   };
 
+  const handleManualSync = async () => {
+    setIsSyncing(true);
+    try {
+      const response = await fetch("/api/admin/manual-sync", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to sync");
+      }
+
+      const result = await response.json();
+      
+      toast({
+        title: "Success",
+        description: result.message || "Sync completed successfully",
+      });
+
+      await fetchSyncStatus();
+      await fetchAvailableImages();
+      
+      queryClient.invalidateQueries({ queryKey: ['/api/products'], exact: false });
+      
+    } catch (error) {
+      console.error("Error syncing:", error);
+      toast({
+        title: "Error",
+        description: "Failed to sync images",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   const handleAddImage = async () => {
     if (!selectedFile || !addCategory || !addDescription) {
       toast({
@@ -658,6 +697,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       // Reset file input
       const fileInput = document.getElementById("file-upload") as HTMLInputElement;
       if (fileInput) fileInput.value = "";
+      
+      // Trigger sync to make the new image appear immediately
+      await handleManualSync();
       
     } catch (error) {
       console.error("Error uploading image:", error);

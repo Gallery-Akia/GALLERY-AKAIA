@@ -130,12 +130,23 @@ const syncImagesFromImageKit = async () => {
   try {
     console.log("Starting ImageKit sync...");
     
+    // Step 1: Delete ALL products from database first (fast cleanup)
+    console.log("Removing all existing products...");
+    const existingProducts = await storage.getAllProducts();
+    const deletedCount = existingProducts.length;
+    
+    // Delete all products in parallel for speed
+    await Promise.all(
+      existingProducts.map(product => storage.deleteProduct(product.id))
+    );
+    console.log(`Deleted ${deletedCount} products`);
+    
+    // Step 2: Fetch all files from ImageKit with pagination
     let allFiles: any[] = [];
     let skip = 0;
     const limit = 100;
     let hasMore = true;
     
-    // Fetch all files with pagination
     while (hasMore) {
       const searchResponse = await makeImageKitRequest(
         `https://api.imagekit.io/v1/files?limit=${limit}&skip=${skip}`,
@@ -161,38 +172,25 @@ const syncImagesFromImageKit = async () => {
     
     console.log(`Found ${allFiles.length} files in ImageKit`);
     
-    // Get all current products from database
-    const existingProducts = await storage.getAllProducts();
-    
-    // Create a set of all ImageKit URLs for fast lookup
-    const imagekitUrls = new Set(allFiles.map(file => file.url));
-    
-    // Find and delete products whose images no longer exist in ImageKit
-    let deletedCount = 0;
-    for (const product of existingProducts) {
-      if (!imagekitUrls.has(product.imageUrl)) {
-        await storage.deleteProduct(product.id);
-        deletedCount++;
-        console.log(`Deleted product: ${product.name} (image no longer in ImageKit)`);
-      }
-    }
-    
+    // Step 3: Create products for all valid files
     let syncedCount = 0;
     let skippedCount = 0;
     
+    // Parse all filenames first
+    const validFiles = [];
     for (const file of allFiles) {
       const parsedData = await parseFilename(file.name);
       
-      if (!parsedData) {
+      if (parsedData) {
+        validFiles.push({ file, parsedData });
+      } else {
         skippedCount++;
-        continue;
       }
-      
-      // Check if product already exists by imageUrl
-      const exists = existingProducts.some((p: any) => p.imageUrl === file.url);
-      
-      if (!exists) {
-        // Create new product
+    }
+    
+    // Create all products in parallel for speed
+    await Promise.all(
+      validFiles.map(async ({ file, parsedData }) => {
         await storage.createProduct({
           name: parsedData.description,
           category: parsedData.category,
@@ -200,15 +198,13 @@ const syncImagesFromImageKit = async () => {
           price: parsedData.price,
           imageUrl: file.url
         });
-        
-        syncedCount++;
         console.log(`Created product: ${parsedData.description} (${parsedData.category})`);
-      } else {
-        skippedCount++;
-      }
-    }
+      })
+    );
     
-    const statusMessage = `Sync completed: ${syncedCount} new products created, ${deletedCount} deleted, ${skippedCount} skipped`;
+    syncedCount = validFiles.length;
+    
+    const statusMessage = `Sync completed: ${syncedCount} products created, ${deletedCount} deleted, ${skippedCount} skipped`;
     autoSyncState.lastSyncStatus = statusMessage;
     console.log(statusMessage);
     
