@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTabsTrigger, TabsList } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
@@ -48,20 +48,22 @@ interface AvailableImage {
 export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+  const adminToken = import.meta.env.VITE_ADMIN_TOKEN || '9980';
+
+
   // Categories state
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryDisplayName, setNewCategoryDisplayName] = useState("");
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
-  
+
   // Fabric types state
   const [fabricTypes, setFabricTypes] = useState<FabricType[]>([]);
   const [newFabricValue, setNewFabricValue] = useState("");
   const [newFabricLabel, setNewFabricLabel] = useState("");
   const [editingFabric, setEditingFabric] = useState<string | null>(null);
   const [isCreatingFabric, setIsCreatingFabric] = useState(false);
-  
+
   // Fabric colors state
   const [fabricColors, setFabricColors] = useState<FabricColor[]>([]);
   const [newColorValue, setNewColorValue] = useState("");
@@ -71,7 +73,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
   // Available images state
   const [availableImages, setAvailableImages] = useState<AvailableImage[]>([]);
-  
+
   // Remove image state (now uses dropdown)
   const [removeCategory, setRemoveCategory] = useState("");
   const [removeImageName, setRemoveImageName] = useState("");
@@ -107,7 +109,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "DELETE",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify({
           category: removeCategory,
@@ -126,10 +128,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
       // Refresh the available images list after successful deletion
       await fetchAvailableImages();
-      
+
       // Invalidate product cache to ensure deleted images disappear from the website
       queryClient.invalidateQueries({ queryKey: ['/api/products'], exact: false });
-      
+
       setRemoveCategory("");
       setRemoveImageName("");
     } catch (error) {
@@ -148,6 +150,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     return Math.random().toString(36).substring(2, 10);
   };
 
+  const sanitizeFileName = (name: string) => {
+    return name.replace(/[^a-zA-Z0-9_\-.]/g, '_');
+  };
+
   // Fetch all data on component mount
   useEffect(() => {
     if (open) {
@@ -163,7 +169,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const fetchCategories = async () => {
     try {
       const response = await fetch("/api/admin/categories", {
-        headers: { 'Authorization': 'Bearer 9980' }
+        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       if (response.ok) {
         const data = await response.json();
@@ -177,7 +183,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const fetchFabricTypes = async () => {
     try {
       const response = await fetch("/api/admin/fabric-types", {
-        headers: { 'Authorization': 'Bearer 9980' }
+        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       if (response.ok) {
         const data = await response.json();
@@ -191,7 +197,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const fetchFabricColors = async () => {
     try {
       const response = await fetch("/api/admin/fabric-colors", {
-        headers: { 'Authorization': 'Bearer 9980' }
+        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       if (response.ok) {
         const data = await response.json();
@@ -205,7 +211,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
   const fetchAvailableImages = async () => {
     try {
       const response = await fetch("/api/admin/available-images", {
-        headers: { 'Authorization': 'Bearer 9980' }
+        headers: { 'Authorization': `Bearer ${adminToken}` }
       });
       if (response.ok) {
         const data = await response.json();
@@ -220,7 +226,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     try {
       const response = await fetch("/api/admin/sync-status", {
         headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         }
       });
       if (response.ok) {
@@ -251,7 +257,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify({
           name: newCategoryName,
@@ -264,7 +270,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       }
 
       const result = await response.json();
-      
+
       toast({
         title: "Success",
         description: `Category "${result.category.displayName}" created successfully`,
@@ -275,10 +281,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       setAddCategory(result.category.name);
       setNewCategoryName("");
       setNewCategoryDisplayName("");
-      
+
       // Invalidate categories cache to ensure new category appears on the website
       queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
-      
+
     } catch (error) {
       console.error("Error creating category:", error);
       toast({
@@ -296,7 +302,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       const response = await fetch(`/api/admin/categories/${id}`, {
         method: "DELETE",
         headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
       });
 
@@ -310,7 +316,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       });
 
       fetchCategories();
-      
+
       // Invalidate categories cache to ensure deleted category disappears from the website
       queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
       // Also invalidate products cache since products in deleted category should disappear
@@ -330,7 +336,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     if (!newFabricValue || !newFabricLabel) {
       toast({
         title: "Error",
-        description: "Please provide both value and label for fabric type",
+        description: "Both value and label are required",
         variant: "destructive",
       });
       return;
@@ -340,37 +346,40 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     try {
       const response = await fetch("/api/admin/fabric-types", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          "Authorization": `Bearer ${adminToken}`,
         },
         body: JSON.stringify({
-          value: newFabricValue,
-          label: newFabricLabel,
+          value: newFabricValue.trim(),
+          label: newFabricLabel.trim(),
         }),
       });
 
       if (!response.ok) {
-        throw new Error("Failed to create fabric type");
+        const errorData = await response.json();
+        console.error("Fabric type creation error:", errorData);
+        throw new Error(errorData.error || "Failed to create fabric type");
       }
+
+      const result = await response.json();
+      console.log("Fabric type created:", result);
 
       toast({
         title: "Success",
         description: "Fabric type created successfully",
       });
 
-      fetchFabricTypes();
       setNewFabricValue("");
       setNewFabricLabel("");
-      
-      // Invalidate fabric types cache to ensure new fabric type appears on the website
-      queryClient.invalidateQueries({ queryKey: ['/api/fabric-types'] });
-      
+      // Fetching fabric types is handled by the parent component or a global state manager,
+      // so we just need to invalidate the cache.
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/fabric-types"] });
     } catch (error) {
       console.error("Error creating fabric type:", error);
       toast({
         title: "Error",
-        description: "Failed to create fabric type",
+        description: error instanceof Error ? error.message : "Failed to create fabric type",
         variant: "destructive",
       });
     } finally {
@@ -384,7 +393,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "PUT",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify({ value, label }),
       });
@@ -400,10 +409,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
       fetchFabricTypes();
       setEditingFabric(null);
-      
+
       // Invalidate fabric types cache to ensure updated fabric type appears on the website
       queryClient.invalidateQueries({ queryKey: ['/api/fabric-types'] });
-      
+
     } catch (error) {
       console.error("Error updating fabric type:", error);
       toast({
@@ -419,7 +428,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       const response = await fetch(`/api/admin/fabric-types/${id}`, {
         method: "DELETE",
         headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
       });
 
@@ -433,7 +442,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       });
 
       fetchFabricTypes();
-      
+
       // Invalidate fabric types cache to ensure deleted fabric type disappears from the website
       queryClient.invalidateQueries({ queryKey: ['/api/fabric-types'] });
     } catch (error) {
@@ -463,7 +472,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify({
           value: newColorValue,
@@ -483,10 +492,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       fetchFabricColors();
       setNewColorValue("");
       setNewColorLabel("");
-      
+
       // Invalidate fabric colors cache to ensure new fabric color appears on the website
       queryClient.invalidateQueries({ queryKey: ['/api/fabric-colors'] });
-      
+
     } catch (error) {
       console.error("Error creating fabric color:", error);
       toast({
@@ -505,7 +514,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "PUT",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
         body: JSON.stringify({ value, label }),
       });
@@ -521,10 +530,10 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
       fetchFabricColors();
       setEditingColor(null);
-      
+
       // Invalidate fabric colors cache to ensure updated fabric color appears on the website
       queryClient.invalidateQueries({ queryKey: ['/api/fabric-colors'] });
-      
+
     } catch (error) {
       console.error("Error updating fabric color:", error);
       toast({
@@ -540,7 +549,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       const response = await fetch(`/api/admin/fabric-colors/${id}`, {
         method: "DELETE",
         headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
       });
 
@@ -554,7 +563,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       });
 
       fetchFabricColors();
-      
+
       // Invalidate fabric colors cache to ensure deleted fabric color disappears from the website
       queryClient.invalidateQueries({ queryKey: ['/api/fabric-colors'] });
     } catch (error) {
@@ -574,7 +583,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
       });
 
@@ -583,7 +592,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       }
 
       const result = await response.json();
-      
+
       toast({
         title: "Success",
         description: "Auto-sync system activated! The system will now sync images every 1-5 minutes.",
@@ -592,7 +601,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       setIsSyncActive(true);
       setSyncStatus(result.message || "Sync activated");
       await fetchSyncStatus();
-      
+
     } catch (error) {
       console.error("Error activating sync:", error);
       toast({
@@ -612,7 +621,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
       });
 
@@ -621,7 +630,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       }
 
       const result = await response.json();
-      
+
       toast({
         title: "Success",
         description: result.message || "Sync completed successfully",
@@ -629,9 +638,9 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
 
       await fetchSyncStatus();
       await fetchAvailableImages();
-      
+
       queryClient.invalidateQueries({ queryKey: ['/api/products'], exact: false });
-      
+
     } catch (error) {
       console.error("Error syncing:", error);
       toast({
@@ -657,12 +666,14 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
     setIsUploading(true);
     try {
       const formData = new FormData();
-      
+
       // Generate filename: {category}_{price}_{description}_{randomNumbers}
       const price = addPrice || "0";
       const randomNumbers = generateRandomNumbers();
-      const fileName = `${addCategory}_${price}_${addDescription.replace(/[^a-zA-Z0-9]/g, '_')}_${randomNumbers}`;
-      
+      // Sanitize description before using it in the filename
+      const sanitizedDescription = sanitizeFileName(addDescription);
+      const fileName = `${addCategory}_${price}_${sanitizedDescription}_${randomNumbers}`;
+
       formData.append("file", selectedFile);
       formData.append("fileName", fileName);
       formData.append("category", addCategory);
@@ -672,7 +683,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       const response = await fetch("/api/admin/add-image", {
         method: "POST",
         headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_ADMIN_TOKEN || '9980'}`
+          'Authorization': `Bearer ${adminToken}`
         },
         body: formData,
       });
@@ -693,14 +704,14 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
       setAddCategory("");
       setAddPrice("");
       setAddDescription("");
-      
+
       // Reset file input
       const fileInput = document.getElementById("file-upload") as HTMLInputElement;
       if (fileInput) fileInput.value = "";
-      
+
       // Trigger sync to make the new image appear immediately
       await handleManualSync();
-      
+
     } catch (error) {
       console.error("Error uploading image:", error);
       toast({
@@ -888,11 +899,11 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
                     Status: {isSyncActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
-                
+
                 {syncStatus && (
                   <p className="text-sm text-muted-foreground">{syncStatus}</p>
                 )}
-                
+
                 {nextSyncTime && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Clock className="w-4 h-4" />
@@ -929,7 +940,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
                       Auto-sync is running! The system will automatically sync images every 1-5 minutes.
                     </p>
                   </div>
-                  
+
                   <Button
                     onClick={handleManualSync}
                     disabled={isSyncing}
@@ -958,7 +969,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
           <TabsContent value="categories" className="space-y-4">
             <div className="space-y-4">
               <h3 className="text-lg font-medium">Category Management</h3>
-              
+
               {/* Add New Category */}
               <div className="border rounded-lg p-4 space-y-4">
                 <h4 className="font-medium">Add New Category</h4>
@@ -1033,7 +1044,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
           <TabsContent value="fabrics" className="space-y-4">
             <div className="space-y-4">
               <h3 className="text-lg font-medium">Fabric Types Management</h3>
-              
+
               {/* Add New Fabric Type */}
               <div className="border rounded-lg p-4 space-y-4">
                 <h4 className="font-medium">Add New Fabric Type</h4>
@@ -1138,7 +1149,7 @@ export default function AdminPanel({ open, onClose }: AdminPanelProps) {
           <TabsContent value="colors" className="space-y-4">
             <div className="space-y-4">
               <h3 className="text-lg font-medium">Fabric Colors Management</h3>
-              
+
               {/* Add New Fabric Color */}
               <div className="border rounded-lg p-4 space-y-4">
                 <h4 className="font-medium">Add New Fabric Color</h4>

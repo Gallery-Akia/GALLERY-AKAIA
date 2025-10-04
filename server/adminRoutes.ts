@@ -376,8 +376,10 @@ router.post("/add-image", checkAdminAuth, upload.single("file"), async (req: Mul
 
     // Upload to ImageKit
     const formData = new FormData();
+    // Remove file extension from fileName to avoid duplication
+    const fileNameWithoutExt = fileName.replace(/\.[^/.]+$/, "");
     formData.append("file", new Blob([file.buffer]), file.originalname);
-    formData.append("fileName", fileName);
+    formData.append("fileName", fileNameWithoutExt);
     formData.append("folder", `/furniture/${category}`);
     
     // Add tags for easier management
