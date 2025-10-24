@@ -13,7 +13,7 @@
 - Deep Blue Background: 215 45% 12% (rich blue background for dark mode)
 
 **Supporting Colors:**
-- Rich Gold: 42 85% 55% (accent for luxury touches and highlights)
+- Cyan Blue: 195 75% 55% (accent for highlights and focus states)
 - Sky Blue Cards: 215 55% 94% (card backgrounds in light mode)
 - Ocean Blue Cards: 215 50% 18% (card backgrounds in dark mode)
 - Blue Gray Accents: 215 45% 82% (secondary elements)
