@@ -7,15 +7,16 @@
 
 ### Color Palette
 **Primary Colors:**
-- Vibrant Blue: 215 75% 45% (primary blue for light mode)
-- Bright Blue: 215 75% 55% (primary blue for dark mode)
-- Light Blue Background: 210 40% 98% (background for light mode)
-- Dark Blue Background: 215 35% 10% (background for dark mode)
+- Professional Blue: 215 70% 50% (primary blue for light mode)
+- Bright Blue: 215 70% 55% (primary blue for dark mode)
+- Pure White Background: 0 0% 100% (background for light mode)
+- Dark Blue Background: 215 25% 8% (background for dark mode)
 
 **Supporting Colors:**
-- Soft Blue Gray: 215 25% 85% (neutral backgrounds)
-- Deep Blue: 215 30% 25% (text/contrast)
-- Light Blue Accent: 215 60% 90% (accent highlights)
+- Rich Gold: 42 85% 55% (accent for luxury touches and highlights)
+- Soft Gray: 215 15% 90% (neutral backgrounds)
+- Deep Blue Gray: 215 25% 20% (text/contrast)
+- Light Gold Accent: 42 85% 96% (subtle accent highlights)
 
 ### Typography
 - **Primary**: Playfair Display (serif) for headings - elegant, luxury feel
