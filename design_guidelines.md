@@ -7,13 +7,15 @@
 
 ### Color Palette
 **Primary Colors:**
-- Deep Charcoal: 220 15% 15% (primary dark)
-- Warm White: 45 20% 97% (primary light)
-- Rich Gold: 42 85% 55% (accent for luxury touches)
+- Vibrant Blue: 215 75% 45% (primary blue for light mode)
+- Bright Blue: 215 75% 55% (primary blue for dark mode)
+- Light Blue Background: 210 40% 98% (background for light mode)
+- Dark Blue Background: 215 35% 10% (background for dark mode)
 
 **Supporting Colors:**
-- Soft Taupe: 30 8% 85% (neutral backgrounds)
-- Deep Navy: 220 25% 25% (text/contrast)
+- Soft Blue Gray: 215 25% 85% (neutral backgrounds)
+- Deep Blue: 215 30% 25% (text/contrast)
+- Light Blue Accent: 215 60% 90% (accent highlights)
 
 ### Typography
 - **Primary**: Playfair Display (serif) for headings - elegant, luxury feel
