@@ -7,16 +7,16 @@
 
 ### Color Palette
 **Primary Colors:**
-- Professional Blue: 215 70% 50% (primary blue for light mode)
-- Bright Blue: 215 70% 55% (primary blue for dark mode)
-- Pure White Background: 0 0% 100% (background for light mode)
-- Dark Blue Background: 215 25% 8% (background for dark mode)
+- Vibrant Blue: 215 80% 48% (primary action color for light mode)
+- Bright Blue: 215 80% 55% (primary action color for dark mode)
+- Light Blue Background: 210 60% 97% (soft blue background for light mode)
+- Deep Blue Background: 215 45% 12% (rich blue background for dark mode)
 
 **Supporting Colors:**
 - Rich Gold: 42 85% 55% (accent for luxury touches and highlights)
-- Soft Gray: 215 15% 90% (neutral backgrounds)
-- Deep Blue Gray: 215 25% 20% (text/contrast)
-- Light Gold Accent: 42 85% 96% (subtle accent highlights)
+- Sky Blue Cards: 215 55% 94% (card backgrounds in light mode)
+- Ocean Blue Cards: 215 50% 18% (card backgrounds in dark mode)
+- Blue Gray Accents: 215 45% 82% (secondary elements)
 
 ### Typography
 - **Primary**: Playfair Display (serif) for headings - elegant, luxury feel
